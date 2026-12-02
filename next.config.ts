@@ -48,6 +48,7 @@ const nextConfig: NextConfig = {
   // capjs-core lädt für die (nicht genutzte) Instrumentierung esbuild dynamisch nach.
   serverExternalPackages: ["sharp", "pg", "capjs-core"],
   experimental: {
+    agentUpgrade: "security",
     // Bild-Uploads (max. 5 MB pro Datei) laufen über Server Actions; Standard wäre 1 MB.
     serverActions: { bodySizeLimit: "6mb" },
   },
