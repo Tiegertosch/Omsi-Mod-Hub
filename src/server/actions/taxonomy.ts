@@ -107,7 +107,9 @@ export async function deleteCategoryAction(_prev: AdminState, formData: FormData
     ]);
   } catch (error) {
     // Zwischen Prüfung und Löschen wurde ein Projekt zugeordnet (onDelete: Restrict).
-    if (error instanceof Prisma.PrismaClientKnownRequestError) return adminFail("in_use");
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+      return adminFail("in_use");
+    }
     throw error;
   }
   taxonomyChanged();

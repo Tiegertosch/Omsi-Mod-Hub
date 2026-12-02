@@ -38,6 +38,7 @@ import {
 import { tokenizeQuery } from "@/lib/search-text";
 import { isValidSlug, slugify } from "@/lib/slug";
 import { pickTranslation } from "@/lib/translation";
+import { recordApplicationError } from "@/server/application-health";
 import { canManageProjects } from "@/server/creator";
 import { buildCatalogWhere } from "@/server/data/projects";
 import { projectDeletionCodeEmail } from "@/server/emails";
@@ -689,8 +690,8 @@ export async function confirmProjectDeletionAction(_prev: EditorState, formData:
   let result;
   try {
     result = await deleteProjectWithCode({ projectId, creatorId: user.id, code });
-  } catch (error) {
-    console.error("[projects] Löschen fehlgeschlagen:", error instanceof Error ? error.message : "unbekannt");
+  } catch {
+    recordApplicationError("projects", "handled");
     return fail("generic");
   }
   if (!result.ok) return result.reason === "invalid_code" ? fail("validation", { code: "deletionCode" }) : fail("not_found");

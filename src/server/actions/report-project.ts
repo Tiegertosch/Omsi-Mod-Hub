@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { ReportReason } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
+import { recordApplicationError } from "@/server/application-health";
 import { consumeCaptcha } from "@/server/captcha";
 import { clientKey, consumeRateLimit } from "@/server/rate-limit";
 import { needsTermsConsent } from "@/lib/legal";
@@ -68,8 +69,8 @@ export async function reportProject(_prev: ReportFormState, formData: FormData):
       },
     });
     return { status: "success" };
-  } catch (error) {
-    console.error("reportProject failed", error instanceof Error ? error.message : "unknown error");
+  } catch {
+    recordApplicationError("reports", "handled");
     return { status: "error", code: "generic" };
   }
 }

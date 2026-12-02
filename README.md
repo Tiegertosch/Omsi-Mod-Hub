@@ -56,6 +56,7 @@ Spieler finden Mods, sehen Voraussetzungen, Versionen und Kompatibilität und ge
 | E-Mail an Creator bei Freigabe, Zurückweisung, Ausblenden, Wiedereinblenden und nach der Entscheidung über einen Widerspruch | ✅ |
 | E-Mails als gestaltetes HTML im Stil der Website (dunkle Kopfzeile, Button für den Hauptlink) mit Klartext-Fassung | ✅ |
 | Mail-Warteschlange: Versand im Hintergrund mit Wiederholung bei SMTP-Fehlern, Codes vor Benachrichtigungen, Inhalt nach dem Versand gelöscht, eigener Health-Check `/api/health/mail` | ✅ |
+| Fehlerüberwachung: `/api/health/application` meldet ab fünf unerwarteten Serverfehlern in zehn Minuten einen Fehler an den externen Monitor | ✅ |
 | Rechtliche Seiten: Impressum, Datenschutzerklärung, versionierte Nutzungsbedingungen mit Zustimmung bei neuen Fassungen | ✅ |
 
 ## Technologie
@@ -243,10 +244,9 @@ tests/
 ## Nächste Schritte
 
 1. **Moderation ausbauen:** Widerspruch gegen Sperren und verworfene Meldungen (rechtlich klären), Link-Moderation auch außerhalb von Meldungen.
-2. **Fehlerbenachrichtigung:** Fehler in Actions und Datenbank zählen und bei Häufung den Betreiber benachrichtigen (heute prüft das Monitoring nur Erreichbarkeit und Mailversand).
-3. **Objektspeicher** für Uploads (S3-kompatibel) statt lokalem Dateisystem.
-4. **Linkprüfung** im Hintergrund mit DNS-basiertem SSRF-Schutz.
-5. **Suche und Skalierung:** PostgreSQL-Volltextsuche bzw. `pg_trgm`, verwaltete Datenbank mit Point-in-Time-Recovery, gemeinsamer Cache-Handler bei mehreren Instanzen.
+2. **Objektspeicher** für Uploads (S3-kompatibel) statt lokalem Dateisystem.
+3. **Linkprüfung** im Hintergrund mit DNS-basiertem SSRF-Schutz.
+4. **Suche und Skalierung:** PostgreSQL-Volltextsuche bzw. `pg_trgm`, verwaltete Datenbank mit Point-in-Time-Recovery, gemeinsamer Cache-Handler bei mehreren Instanzen.
 
 ## Mitmachen
 

@@ -58,6 +58,7 @@ The detailed documentation under `docs/` (architecture, deployment, project stat
 | Emails to creators on approval, rejection, hiding, unhiding and after an appeal has been decided | ✅ |
 | Emails as styled HTML matching the website (dark header, button for the main link) with a plain-text version | ✅ |
 | Mail queue: background sending with retries on SMTP errors, codes before notifications, content deleted after sending, separate health check `/api/health/mail` | ✅ |
+| Application monitoring: `/api/health/application` signals an error to an external monitor after five unexpected server errors within ten minutes | ✅ |
 | Legal pages: imprint, privacy policy, versioned terms of use with consent to new versions | ✅ |
 
 ## Technology
@@ -245,10 +246,9 @@ tests/
 ## Next steps
 
 1. **Extend moderation:** appeals against bans and dismissed reports (legal clarification needed), link moderation outside of reports.
-2. **Error alerts:** count errors in actions and the database and notify the operator when they pile up (monitoring currently only checks availability and mail delivery).
-3. **Object storage** for uploads (S3-compatible) instead of the local file system.
-4. **Link checking** in the background with DNS-based SSRF protection.
-5. **Search and scaling:** PostgreSQL full-text search or `pg_trgm`, managed database with point-in-time recovery, shared cache handler for multiple instances.
+2. **Object storage** for uploads (S3-compatible) instead of the local file system.
+3. **Link checking** in the background with DNS-based SSRF protection.
+4. **Search and scaling:** PostgreSQL full-text search or `pg_trgm`, managed database with point-in-time recovery, shared cache handler for multiple instances.
 
 ## Contributing
 

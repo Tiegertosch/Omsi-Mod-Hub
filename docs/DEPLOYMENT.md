@@ -360,7 +360,7 @@ rm -rf /tmp/restore-test
 
 Die vollständige Wiederherstellung (Dienst stoppen, `pg_restore`, Bilder entpacken) steht im Kopf von `deploy/backup.sh`.
 
-**Monitoring (Better Stack, kostenloser Tarif):** Der Dienst läuft außerhalb des Servers und warnt per Mail oder App, wenn die Website oder das nächtliche Backup ausfällt. Er bekommt keine Daten von Nutzern, nur die Antworten von `/api/health` und `/api/health/mail` bzw. den Heartbeat.
+**Monitoring (Better Stack):** Der Dienst läuft außerhalb des Servers und warnt per Mail oder App. Er bekommt nur die Statusantworten der Health-Checks und den Backup-Heartbeat.
 
 1. Konto auf [betterstack.com](https://betterstack.com) anlegen (Bereich *Uptime*), in den Einstellungen die Benachrichtigung per E-Mail und optional die App einrichten.
 2. **Website:** *Monitors → Create monitor*
@@ -384,7 +384,9 @@ Die vollständige Wiederherstellung (Dienst stoppen, `pg_restore`, Bilder entpac
    exit
    ```
 
-`backup.sh` meldet Erfolg erst nach der Kopie auf die Storage Box. Scheitert ein Schritt, ruft es sofort `<URL>/fail` auf; läuft es gar nicht (Timer, Server aus), warnt Better Stack nach Ablauf der Kulanzzeit. Die Heartbeat-URL ist ein Geheimnis (wer sie kennt, kann „alles in Ordnung“ melden) und erscheint deshalb in keiner Ausgabe des Skripts.
+`backup.sh` meldet Erfolg erst nach der Kopie auf die Storage Box. Scheitert ein Schritt, ruft es sofort `<URL>/fail` auf; läuft es gar nicht (Timer, Server aus), warnt Better Stack nach Ablauf der Kulanzzeit. Die Heartbeat-URL ist ein Geheimnis (wer sie kennt, kann "alles in Ordnung" melden) und erscheint deshalb in keiner Ausgabe des Skripts.
+
+**Anwendungsfehler:** Nach dem Deployment einen eigenen HTTP-Monitor für `https://DEINE-DOMAIN.de/api/health/application` anlegen. Alle 3 Minuten prüfen und bei einer Antwort außerhalb von HTTP 200 alarmieren. Ab fünf unerwarteten Serverfehlern in zehn Minuten antwortet der Endpunkt mit 503 und nach Ablauf des Fehlerfensters wieder mit 200. Einsehbar sind Bereich und Kategorie der erfassten Fehler mit `journalctl -u omsi-mod-hub --since "10 minutes ago" | grep '\[application-health\]'`.
 
 **Umzug von der Beta-Subdomain auf die Hauptdomain (einmalig):**
 

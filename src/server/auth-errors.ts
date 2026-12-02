@@ -3,6 +3,7 @@ import "server-only";
 import { APIError } from "better-auth/api";
 
 import type { FormErrorCode } from "@/lib/form-state";
+import { recordApplicationError } from "@/server/application-health";
 
 const CODE_MAP: Record<string, FormErrorCode> = {
   INVALID_EMAIL_OR_PASSWORD: "invalid_credentials",
@@ -35,12 +36,13 @@ const CODE_MAP: Record<string, FormErrorCode> = {
 /** Übersetzt Better-Auth-Fehler in eigene Codes, ohne interne Details preiszugeben. */
 export function mapAuthError(error: unknown): FormErrorCode {
   if (error instanceof APIError) {
+    if (error.statusCode >= 500) recordApplicationError("auth", "handled");
     const code = (error.body as { code?: unknown } | undefined)?.code;
     if (typeof code === "string" && code in CODE_MAP) return CODE_MAP[code];
     if (error.status === "TOO_MANY_REQUESTS") return "rate_limit";
     if (error.status === "UNAUTHORIZED") return "unauthorized";
     return "generic";
   }
-  console.error("[auth] unerwarteter Fehler:", error instanceof Error ? error.message : "unbekannt");
+  recordApplicationError("auth", "handled");
   return "generic";
 }
