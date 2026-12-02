@@ -220,7 +220,7 @@ export function linkStatusEmail(
 }
 
 /** Sperre eines Kontos mit Begründung und Dauer. */
-export function banEmail(user: MailUser, ban: { reason: string; expires: Date | null; hiddenProjects: number }): MailMessage {
+export function banEmail(user: MailUser, ban: { reason: string; expires: Date | null; hiddenProjects: number }, appeal: { token: string; until: Date }): MailMessage {
   const locale = mailLocale(user);
   const t = translator(locale);
   const contactUrl = absoluteUrl(`/${locale}/legal/imprint`);
@@ -231,10 +231,35 @@ export function banEmail(user: MailUser, ban: { reason: string; expires: Date | 
     hidden: ban.hiddenProjects,
     contactUrl,
   });
-  return compose(locale, user.email, t("ban.subject"), text, {
+  const appealUrl = absoluteUrl(appealPath(locale, appeal.token));
+  return compose(locale, user.email, t("ban.subject"), `${text}\n\n${t("appealHint", { appealUntil: appeal.until, appealUrl })}`, {
+    cta: { url: appealUrl, label: t("cta.appeal") },
     secondary: { url: contactUrl, label: t("cta.contact") },
     highlight: [ban.reason],
   });
+}
+
+export function reportDismissedEmail(user: MailUser, reportId: string, reason: string, appeal: { token: string; until: Date }): MailMessage {
+  const locale = mailLocale(user);
+  const t = translator(locale);
+  const appealUrl = absoluteUrl(appealPath(locale, appeal.token));
+  const text = `${t("reportDismissed.body", { name: user.name, reason, reportId })}\n\n${t("appealHint", { appealUntil: appeal.until, appealUrl })}`;
+  return compose(locale, user.email, t("reportDismissed.subject"), text, {
+    cta: { url: appealUrl, label: t("cta.appeal") }, highlight: [reason],
+  });
+}
+
+export function accountOrReportAppealResultEmail(
+  user: MailUser,
+  kind: "ACCOUNT_BAN" | "REPORT_DISMISS",
+  result: { granted: boolean; restored: boolean; note: string },
+): MailMessage {
+  const locale = mailLocale(user);
+  const t = translator(locale);
+  const key = result.granted ? "granted" : "denied";
+  const status = result.restored ? t(kind === "ACCOUNT_BAN" ? "otherAppealResult.unbanned" : "otherAppealResult.reopened") : "";
+  const text = t(`otherAppealResult.${key}.body`, { name: user.name, note: result.note, status });
+  return compose(locale, user.email, t(`otherAppealResult.${key}.subject`), text, { highlight: [result.note] });
 }
 
 /** Ergebnis eines Widerspruchs mit der Begründung der Moderation. */

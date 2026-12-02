@@ -4,7 +4,7 @@ import type { AppealStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { parseAppealToken } from "@/lib/appeals";
 import { pickTranslation } from "@/lib/translation";
-import { hashAppealToken } from "@/server/appeals";
+import { findAppealAccess } from "@/server/appeals";
 import { assertAdmin } from "@/server/session";
 
 /**
@@ -14,10 +14,15 @@ import { assertAdmin } from "@/server/session";
 export async function getDecisionByAppealToken(rawToken: unknown, locale: string) {
   const token = parseAppealToken(rawToken);
   if (!token) return null;
+  const access = await findAppealAccess(db, token);
+  if (!access) return null;
+  if (!access.decisionId) return access.receipt ? { type: "receipt" as const, ...access.receipt } : null;
   const decision = await db.moderationDecision.findUnique({
-    where: { appealTokenHash: hashAppealToken(token) },
+    where: { id: access.decisionId },
     select: {
+      id: true,
       kind: true,
+      reportId: true,
       reason: true,
       createdAt: true,
       appealUntil: true,
@@ -26,13 +31,17 @@ export async function getDecisionByAppealToken(rawToken: unknown, locale: string
       appealedAt: true,
       resolutionNote: true,
       resolvedAt: true,
+      account: { select: { username: true } },
       project: { select: { slug: true, defaultLocale: true, translations: { select: { locale: true, title: true } } } },
     },
   });
   if (!decision) return null;
-  const { project, ...rest } = decision;
-  const title = pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug;
-  return { ...rest, token, projectTitle: title };
+  const { project, account, ...rest } = decision;
+  const projectTitle = project ? pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug : null;
+  return {
+    type: "decision" as const, ...rest, token, projectTitle, receiptStatus: access.receipt?.status,
+    accountUsername: decision.kind === "ACCOUNT_BAN" ? account?.username : undefined,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -58,6 +67,7 @@ export async function getAppeals(status: AdminAppealStatus, locale: string) {
       resolutionNote: true,
       resolvedAt: true,
       resolvedBy: { select: { username: true } },
+      account: { select: { username: true } },
       project: {
         select: {
           id: true,
@@ -68,17 +78,24 @@ export async function getAppeals(status: AdminAppealStatus, locale: string) {
           creator: { select: { username: true } },
         },
       },
+      report: { select: { project: { select: {
+        id: true, status: true, slug: true, defaultLocale: true, translations: { select: { locale: true, title: true } },
+        creator: { select: { username: true } },
+      } } } },
     },
   });
-  return rows.map(({ project, ...row }) => ({
-    ...row,
-    project: {
-      id: project.id,
-      status: project.status,
-      creatorUsername: project.creator.username,
-      title: pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug,
-    },
-  }));
+  return rows.map(({ project, report, account, ...row }) => {
+    const targetProject = project ?? report?.project;
+    return {
+      ...row,
+      username: account?.username ?? project?.creator.username ?? null,
+      project: targetProject ? {
+        id: targetProject.id,
+        status: targetProject.status,
+        title: pickTranslation(targetProject.translations, locale, targetProject.defaultLocale)?.translation.title ?? targetProject.slug,
+      } : null,
+    };
+  });
 }
 
 export async function countAppealsByStatus() {

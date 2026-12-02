@@ -107,6 +107,7 @@ export function RichTextField({
   defaultValue,
   rows,
   maxLength,
+  hint,
   error,
 }: {
   id: string;
@@ -115,6 +116,7 @@ export function RichTextField({
   defaultValue: string;
   rows: number;
   maxLength: number;
+  hint?: ReactNode;
   error?: string;
 }) {
   const t = useTranslations("Editor.format");
@@ -221,6 +223,7 @@ export function RichTextField({
         </p>
       ) : null}
       <p id={hintId} className="mt-1.5 text-xs text-subtle">
+        {hint ? <>{hint}{" "}</> : null}
         {t("hint")}
       </p>
     </div>

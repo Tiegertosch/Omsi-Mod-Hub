@@ -21,7 +21,7 @@ let server: ChildProcess | undefined;
 test.beforeAll(async () => {
   test.setTimeout(60_000);
   server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(PORT)], {
-    env: { ...process.env, NODE_ENV: "production", MAIL_TRANSPORT: "file", DEV_MAIL_DIR: path.join(process.cwd(), ".e2e-mail") },
+    env: { ...process.env, NODE_ENV: "production", MAIL_TRANSPORT: "file", DEV_MAIL_DIR: process.env.E2E_MAIL_DIR ?? path.join(process.cwd(), ".e2e-mail"), LINK_CHECK_ENABLED: "false", MEDIA_STORAGE: "local" },
     stdio: "ignore",
   });
   const deadline = Date.now() + 45_000;

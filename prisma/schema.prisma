@@ -91,6 +91,7 @@ model User {
   banned               Boolean   @default(false)
   banReason            String?
   banExpires           DateTime?
+  banDecisionId        String?
   preferredLocale      String?
   /// Entwicklungs-Beispieldaten, per `pnpm db:clear-samples` entfernbar
   isSample             Boolean   @default(false)
@@ -113,11 +114,13 @@ model User {
   reports         Report[]             @relation("ReportReporter")
   resolvedReports Report[]             @relation("ReportResolver")
   resolvedAppeals ModerationDecision[] @relation("AppealResolver")
+  accountDecisions ModerationDecision[] @relation("AppealAccount")
   auditLogs       AuditLog[]
   favorites       Favorite[]
 
   @@index([role])
   @@index([banned])
+  @@index([username(ops: raw("gin_trgm_ops"))], type: Gin, map: "User_username_trgm_idx")
 }
 
 /// Zweiter Faktor (Better-Auth-Plugin twoFactor): TOTP-Secret und Backup-Codes,
@@ -262,6 +265,7 @@ model CreatorProfile {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([displayName])
+  @@index([displayName(ops: raw("gin_trgm_ops"))], type: Gin, map: "CreatorProfile_displayName_trgm_idx")
 }
 
 // ---------------------------------------------------------------------------
@@ -402,6 +406,7 @@ model ProjectTranslation {
 
   @@unique([projectId, locale])
   @@index([locale])
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "ProjectTranslation_searchText_trgm_idx")
 }
 
 model ProjectContributor {
@@ -491,6 +496,8 @@ model ExternalLink {
   /// Begründung der Moderation bei BROKEN/BLOCKED (für den Creator sichtbar)
   moderationNote String?
   lastCheckedAt  DateTime?
+  automaticCheckDueAt DateTime @default(now())
+  automaticMissingCount Int @default(0)
   clickCount     Int            @default(0)
   sortOrder      Int            @default(0)
   createdAt      DateTime       @default(now())
@@ -500,6 +507,7 @@ model ExternalLink {
 
   @@index([versionId])
   @@index([status])
+  @@index([automaticCheckDueAt, id])
 }
 
 model Screenshot {
@@ -532,19 +540,24 @@ model Report {
   resolutionNote String?
   createdAt      DateTime     @default(now())
   resolvedAt     DateTime?
+  dismissalDecisionId String?
+  guestReceiptHash String? @unique
 
   reporter   User?   @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
   resolvedBy User?   @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
   project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  decisions  ModerationDecision[]
 
   @@index([status, createdAt])
   @@index([projectId])
 }
 
-/// Widersprechbare Moderationsentscheidung zu einem Projekt (src/lib/appeals.ts).
+/// Widersprechbare Moderationsentscheidung (src/lib/appeals.ts).
 enum ModerationDecisionKind {
   PROJECT_HIDE
   PROJECT_REJECT
+  ACCOUNT_BAN
+  REPORT_DISMISS
 }
 
 /// NONE: kein Widerspruch eingelegt; OPEN: eingelegt, noch nicht entschieden
@@ -560,7 +573,9 @@ enum AppealStatus {
 model ModerationDecision {
   id              String                 @id @default(cuid())
   kind            ModerationDecisionKind
-  projectId       String
+  projectId       String?
+  accountId       String?
+  reportId        String?
   /// Begründung der Moderation (für den Creator sichtbar)
   reason          String
   createdAt       DateTime               @default(now())
@@ -575,11 +590,15 @@ model ModerationDecision {
   resolutionNote  String?
   resolvedAt      DateTime?
 
-  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  account    User?    @relation("AppealAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  report     Report?  @relation(fields: [reportId], references: [id], onDelete: Cascade)
   resolvedBy User?   @relation("AppealResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
 
   @@index([appealStatus, appealedAt])
   @@index([projectId])
+  @@index([accountId])
+  @@index([reportId])
 }
 
 model AuditLog {

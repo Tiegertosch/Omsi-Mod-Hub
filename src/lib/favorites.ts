@@ -2,6 +2,8 @@
  * Regeln der Merkliste und der Mails bei neuen Versionen.
  */
 
+import { richTextToPlain } from "@/lib/rich-text";
+
 /** Höchstzahl gemerkter Projekte pro Konto. */
 export const FAVORITE_LIMIT = 500;
 
@@ -15,11 +17,11 @@ export const UPDATE_MAIL_COOLDOWN_HOURS = 6;
 /** Länge des Changelog-Auszugs in der Mail. */
 export const CHANGELOG_EXCERPT_LENGTH = 600;
 
-/** Changelog für die Mail: Leerzeilen zusammengefasst, an einer Wortgrenze gekürzt. */
+/** Changelog für die Mail: lesbarer Klartext, an einer Wortgrenze gekürzt. */
 export function changelogExcerpt(changelog: string | null | undefined, max = CHANGELOG_EXCERPT_LENGTH): string {
-  const text = (changelog ?? "").replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const text = richTextToPlain(changelog ?? "", { preserveLayout: true });
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
-  const space = cut.lastIndexOf(" ");
+  const space = Math.max(cut.lastIndexOf(" "), cut.lastIndexOf("\n"));
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()} …`;
 }

@@ -7,8 +7,8 @@
 # Ablauf: neuer Release-Ordner aus GitHub → Abhängigkeiten → Migrationen →
 # Build (mit Produktionsdatenbank) → Symlink „current“ umstellen → Dienst neu
 # starten → Health-Check. Schlägt ein Schritt vor dem Umstellen fehl, läuft die
-# bisherige Version unverändert weiter. Schlägt der Health-Check fehl, wird
-# automatisch auf die vorherige Version zurückgestellt.
+# bisherige Version weiter. Scheitert der Neustart oder der Health-Check,
+# versucht das Skript, die vorherige Version wieder zu starten.
 #
 # Hinweis: Datenbank-Migrationen werden bei einem Rollback nicht zurückgedreht.
 # Migrationen deshalb nur additiv gestalten (neue Spalten/Tabellen).
@@ -18,6 +18,8 @@ set -Eeuo pipefail
 APP_DIR="${APP_DIR:-/opt/omsi-mod-hub}"
 REPO="${REPO:-git@github.com:Tiegertosch/Omsi-Mod-Hub.git}"
 BRANCH="${BRANCH:-main}"
+# Optional: bei abweichendem Stand abbrechen, bevor sich Daten ändern.
+EXPECTED_COMMIT="${EXPECTED_COMMIT:-}"
 ENV_FILE="${ENV_FILE:-/etc/omsi-mod-hub/env}"
 SERVICE="${SERVICE:-omsi-mod-hub}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/api/health}"
@@ -61,7 +63,12 @@ log "Code holen ($BRANCH)"
 git clone --quiet --depth 1 --branch "$BRANCH" "$REPO" "$RELEASE"
 ln -s "$ENV_FILE" "$RELEASE/.env"
 cd "$RELEASE"
-echo "Commit: $(git rev-parse --short HEAD) – $(git log -1 --format=%s)"
+COMMIT="$(git rev-parse HEAD)"
+echo "Commit: $COMMIT - $(git log -1 --format=%s)"
+if [[ -n "$EXPECTED_COMMIT" && "$COMMIT" != "$EXPECTED_COMMIT" ]]; then
+  echo "Erwartet wurde Commit $EXPECTED_COMMIT. Abbruch vor Installation und Migration." >&2
+  exit 1
+fi
 
 log "Abhängigkeiten installieren"
 pnpm install --frozen-lockfile
@@ -87,22 +94,30 @@ mv -Tf "$CURRENT.tmp" "$CURRENT"
 SWITCHED=1
 
 if [[ "$SKIP_RESTART" != "1" ]]; then
-  log "Dienst neu starten"
-  sudo systemctl restart "$SERVICE"
+  check_health() {
+    local health_error
+    log "Health-Check"
+    for _ in $(seq 1 30); do
+      if health_error=$(curl -fsS --max-time 3 --output /dev/null "$HEALTH_URL" 2>&1); then
+        return 0
+      fi
+      sleep 2
+    done
+    printf 'Health-Check fehlgeschlagen. Letzter curl-Fehler: %s\n' "$health_error" >&2
+    return 1
+  }
 
-  log "Health-Check"
-  healthy=0
-  for _ in $(seq 1 30); do
-    if curl -fsS --max-time 3 "$HEALTH_URL" >/dev/null 2>&1; then healthy=1; break; fi
-    sleep 2
-  done
-  if [[ $healthy -ne 1 ]]; then
-    echo "Health-Check fehlgeschlagen." >&2
+  log "Dienst neu starten"
+  if ! sudo systemctl restart "$SERVICE" || ! check_health; then
     if [[ -n "$PREVIOUS" && -d "$PREVIOUS" ]]; then
       echo "Stelle zurück auf $PREVIOUS" >&2
       ln -sfn "$PREVIOUS" "$CURRENT.tmp"
       mv -Tf "$CURRENT.tmp" "$CURRENT"
-      sudo systemctl restart "$SERVICE"
+      if sudo systemctl restart "$SERVICE" && check_health; then
+        echo "Vorherige Version ist wieder erreichbar." >&2
+      else
+        echo "Vorherige Version konnte nicht erfolgreich gestartet werden." >&2
+      fi
     fi
     echo "Logs: journalctl -u $SERVICE -n 100" >&2
     exit 1

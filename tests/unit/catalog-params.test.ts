@@ -19,6 +19,14 @@ describe("parseCatalogParams", () => {
     });
   });
 
+  it("sortiert Suchbegriffe standardmäßig nach Relevanz und behält ausdrücklich gewählte Sortierungen", () => {
+    expect(parseCatalogParams({ q: "Gelenkbus" }).sort).toBe("relevance");
+    expect(parseCatalogParams({ q: "Gelenkbus", sort: "newest" }).sort).toBe("newest");
+    expect(parseCatalogParams({ q: "%__", sort: "relevance" }).sort).toBe("newest");
+    expect(catalogQuery({ q: "Gelenkbus", sort: "newest" })).toEqual({ q: "Gelenkbus", sort: "newest" });
+    expect(catalogQuery({ q: "Gelenkbus", sort: "relevance" })).toEqual({ q: "Gelenkbus" });
+  });
+
   it("fällt bei ungültigen Werten auf sichere Standards zurück", () => {
     const params = parseCatalogParams({ sort: "DROP TABLE", price: "gratis", page: "-4", tag: ["../etc", "ok-tag", "Ok-Tag"] });
     expect(params.sort).toBe("newest");

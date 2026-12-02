@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/.test-env/
 
 # next.js
 /.next/
@@ -51,6 +52,7 @@ yarn-error.log*
 /test-results/
 /playwright-report/
 /blob-report/
+/debug.log
 
 # vercel
 .vercel

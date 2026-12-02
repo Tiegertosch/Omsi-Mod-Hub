@@ -4,10 +4,53 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ReportStatus } from "@/generated/prisma/enums";
 import { AUDIT_AREAS, AUDIT_PAGE_SIZE, type AuditFilter } from "@/lib/audit-filter";
 import { db } from "@/lib/db";
+import { CONFIRMED_MISSING_COUNT } from "@/lib/link-check";
 import { isClosedReportStatus } from "@/lib/moderation";
 import { tokenizeQuery } from "@/lib/search-text";
 import { pickTranslation } from "@/lib/translation";
 import { assertAdmin } from "@/server/session";
+
+const moderationVersions = {
+  orderBy: { releasedAt: "desc" },
+  select: {
+    version: true,
+    links: {
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      select: { id: true, url: true, status: true, moderationNote: true, automaticMissingCount: true },
+    },
+  },
+} satisfies Prisma.Project$versionsArgs;
+
+type ModerationVersion = Prisma.ProjectVersionGetPayload<typeof moderationVersions>;
+
+function flattenModerationLinks(versions: ModerationVersion[]) {
+  return versions.flatMap(({ version, links }) => links.map(({ automaticMissingCount, ...link }) => ({
+    ...link,
+    version,
+    confirmedMissing: automaticMissingCount >= CONFIRMED_MISSING_COUNT,
+  })));
+}
+
+export async function getProjectForLinkModeration(id: string, locale: string) {
+  await assertAdmin();
+  const project = await db.project.findUnique({
+    where: { id },
+    select: {
+      slug: true,
+      status: true,
+      defaultLocale: true,
+      translations: { select: { locale: true, title: true } },
+      versions: moderationVersions,
+    },
+  });
+  if (!project) return null;
+
+  return {
+    title: pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug,
+    status: project.status,
+    links: flattenModerationLinks(project.versions),
+  };
+}
 
 /** Kennzahlen für die Admin-Übersicht. Prüft die Berechtigung selbst. */
 export async function getAdminOverview() {
@@ -69,7 +112,8 @@ export async function getReports(status: ReportStatus, locale: string) {
       resolutionNote: true,
       createdAt: true,
       resolvedAt: true,
-      reporter: { select: { username: true } },
+      guestReceiptHash: true,
+      reporter: { select: { username: true, emailVerified: true, isSample: true } },
       resolvedBy: { select: { username: true } },
       project: {
         select: {
@@ -80,28 +124,20 @@ export async function getReports(status: ReportStatus, locale: string) {
           translations: { select: { locale: true, title: true } },
           creator: { select: { username: true } },
           _count: { select: { reports: { where: { status: { in: ["OPEN", "IN_REVIEW"] } } } } },
-          versions: {
-            orderBy: { releasedAt: "desc" },
-            select: {
-              version: true,
-              links: {
-                orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-                select: { id: true, url: true, status: true, moderationNote: true },
-              },
-            },
-          },
+          versions: moderationVersions,
         },
       },
     },
   });
-  return rows.map(({ project, ...row }) => ({
+  return rows.map(({ project, guestReceiptHash, ...row }) => ({
     ...row,
+    hasGuestReceipt: guestReceiptHash !== null,
     project: {
       id: project.id,
       slug: project.slug,
       status: project.status,
       creatorUsername: project.creator.username,
-      links: project.versions.flatMap((v) => v.links.map((link) => ({ ...link, version: v.version }))),
+      links: flattenModerationLinks(project.versions),
       openReports: project._count.reports,
       title: pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug,
     },

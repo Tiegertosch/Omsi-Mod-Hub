@@ -1,5 +1,5 @@
 /**
- * Einfache Textformatierung für Projektbeschreibung und Installationsanleitung.
+ * Einfache Textformatierung für veröffentlichte Projekt- und Creator-Texte.
  * Gespeichert wird reiner Text mit wenigen Zeichen, angelehnt an Markdown:
  *
  *   **fett**   *kursiv*   ++unterstrichen++
@@ -169,15 +169,22 @@ export function parseRichText(source: string): RichBlock[] {
   return blocks.filter((block) => block.type !== "list" || block.items.some((item) => item.length > 0));
 }
 
-function inlineText(content: RichInline[]): string {
-  return content.map((node) => (node.type === "text" ? node.text : node.type === "break" ? " " : inlineText(node.children))).join("");
+function inlineText(content: RichInline[], lineBreak: string): string {
+  return content.map((node) => (node.type === "text" ? node.text : node.type === "break" ? lineBreak : inlineText(node.children, lineBreak))).join("");
 }
 
 /** Text ohne Formatierungszeichen, z. B. für die Suche oder Meta-Beschreibungen. */
-export function richTextToPlain(source: string): string {
-  return parseRichText(source)
-    .map((block) => (block.type === "list" ? block.items.map(inlineText).join(" ") : inlineText(block.content)))
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
+export function richTextToPlain(source: string, { preserveLayout = false } = {}): string {
+  const lineBreak = preserveLayout ? "\n" : " ";
+  const text = parseRichText(source)
+    .map((block) => {
+      if (block.type !== "list") return inlineText(block.content, lineBreak);
+      return block.items.map((item, index) => {
+        const content = inlineText(item, lineBreak);
+        if (!preserveLayout || !content) return content;
+        return `${block.ordered ? `${block.start + index}.` : "-"} ${content}`;
+      }).filter(Boolean).join(lineBreak);
+    })
+    .join(preserveLayout ? "\n\n" : " ");
+  return preserveLayout ? text.trim() : text.replace(/\s+/g, " ").trim();
 }

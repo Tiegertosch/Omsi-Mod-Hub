@@ -5,13 +5,14 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
 import { buttonStyles } from "@/components/ui/button";
-import { FormAlert, SelectField, TextAreaField, TextField } from "@/components/ui/form";
+import { FormAlert, SelectField, TextField } from "@/components/ui/form";
 import { PendingButton } from "@/components/ui/pending-button";
 import { LinkSourceType, type LinkStatus } from "@/generated/prisma/enums";
 import { MAX_EXTERNAL_URL_LENGTH } from "@/lib/external-url";
 import { PROJECT_LIMITS } from "@/lib/project-rules";
 import { deleteVersionAction, saveVersionAction } from "@/server/actions/projects";
 
+import { RichTextField } from "./rich-text-field";
 import { useEditorForm } from "./use-editor-form";
 
 export type EditorVersion = {
@@ -61,11 +62,11 @@ function VersionForm({ projectId, version }: { projectId: string; version?: Edit
         hint={t("versionHint")}
         error={fieldError("version")}
       />
-      <TextAreaField
+      <RichTextField
         id={`${prefix}-changelog`}
         name="changelog"
         label={t("changelog")}
-        defaultValue={version?.changelog}
+        defaultValue={version?.changelog ?? ""}
         rows={4}
         maxLength={PROJECT_LIMITS.changelog}
         error={fieldError("changelog")}

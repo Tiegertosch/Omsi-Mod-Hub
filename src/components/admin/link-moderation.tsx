@@ -16,6 +16,7 @@ export type ModeratedLink = {
   version: string;
   status: LinkStatus;
   moderationNote: string | null;
+  confirmedMissing: boolean;
 };
 
 const STATUS_TONES = { UNCHECKED: "neutral", OK: "success", BROKEN: "warning", BLOCKED: "danger" } as const;
@@ -29,6 +30,9 @@ function LinkRow({ link }: { link: ModeratedLink }) {
       <details>
         <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-sm">
           <Badge tone={STATUS_TONES[link.status]}>{t(`links.status.${link.status}`)}</Badge>
+          {link.confirmedMissing && link.status !== "BLOCKED" ? (
+            <Badge tone="warning">{t("links.checkMissing")}</Badge>
+          ) : null}
           <span className="text-subtle">{link.version}</span>
           {/* Nur als Text: Admins sollen das Ziel prüfen können, ohne es versehentlich zu öffnen. */}
           <span className="min-w-0 break-all text-muted">{link.url}</span>
@@ -71,7 +75,7 @@ function LinkRow({ link }: { link: ModeratedLink }) {
   );
 }
 
-/** Downloadlinks eines gemeldeten Projekts: als defekt markieren, sperren oder freigeben. */
+/** Downloadlinks als defekt markieren, sperren oder freigeben. */
 export function LinkModeration({ links }: { links: ModeratedLink[] }) {
   if (links.length === 0) return null;
   return (

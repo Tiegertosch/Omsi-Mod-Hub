@@ -518,6 +518,11 @@ export async function saveVersionAction(_prev: EditorState, formData: FormData):
       const current = id ? known.get(id) : undefined;
       if (current) {
         keep.add(current.id);
+        // Laufende Prüfungen eines ersetzten Ziels dürfen kein Ergebnis zurückschreiben.
+        await tx.externalLink.updateMany({
+          where: { id: current.id, url: { not: link.url } },
+          data: { automaticCheckDueAt: now, automaticMissingCount: 0 },
+        });
         // Klickzahlen und Status bleiben bei der Bearbeitung erhalten.
         await tx.externalLink.update({ where: { id: current.id }, data: link });
         if (current.url !== link.url) {

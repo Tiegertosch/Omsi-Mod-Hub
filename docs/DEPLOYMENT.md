@@ -119,6 +119,8 @@ sudo chmod 440 /etc/sudoers.d/omsi-mod-hub && sudo visudo -c
 
 **Datenbank anlegen.** PostgreSQL lauscht standardmäßig nur auf `localhost` und ist von außen nicht erreichbar (Port 5432 ist in der Firewall auch nicht freigegeben).
 
+Die Suchindizes benötigen das mit PostgreSQL ausgelieferte Modul `pg_trgm`. Die Migration aktiviert es in der Anwendungsdatenbank. Die unten angelegte Rolle ist Eigentümerin der Datenbank und kann die Erweiterung dort anlegen.
+
 ```bash
 DB_PASS="$(openssl rand -hex 24)"
 sudo -u postgres psql -v ON_ERROR_STOP=1 \
@@ -271,6 +273,108 @@ exit
 
 ## Betrieb
 
+### Bestehenden OMSI Mod Hub aktualisieren
+
+1. **Auf dem Entwicklungsrechner** im Repo auf `main` den Stand von GitHub abrufen. Bei der Vorbereitung lag der Monitoring-Commit bereits auf GitHub. Die dafür vorgemerkten Änderungen entsprachen dem Stand von GitHub. Der Abgleich unten zieht den lokalen Branch in diesem Fall vor, ohne Arbeitsdateien oder vorgemerkte Inhalte anzutasten. Wenn Git einen anderen Stand meldet, zuerst die Abweichung prüfen.
+
+   ```powershell
+   if ((git branch --show-current) -ne 'main') { throw "Bitte im lokalen Branch main starten." }
+   git fetch origin
+   if ($LASTEXITCODE -ne 0) { throw "GitHub konnte nicht abgerufen werden." }
+   if ((git rev-parse HEAD) -ne (git rev-parse origin/main)) {
+     git merge-base --is-ancestor HEAD origin/main
+     if ($LASTEXITCODE -ne 0) { throw "Lokaler Branch und GitHub sind auseinandergelaufen." }
+     git diff --cached --quiet origin/main
+     if ($LASTEXITCODE -ne 0) { throw "Die vorgemerkten Änderungen weichen von GitHub ab." }
+     git reset --soft origin/main
+     if ($LASTEXITCODE -ne 0) { throw "Der lokale Branch konnte nicht vorgezogen werden." }
+   }
+   git status --short --branch
+   ```
+
+   Wenn alle angezeigten Änderungen zu diesem Release gehören, die Dateiliste nach `git add` kontrollieren und den Stand committen und veröffentlichen. Die vollständige SHA für Schritt 4 kopieren. Der Projektstand unter `docs/intern/` und die `.env` sind lokal.
+
+   ```powershell
+   git add -A -- .
+   if ($LASTEXITCODE -ne 0) { throw "Dateien konnten nicht vorgemerkt werden." }
+   git diff --cached --name-only
+   git diff --cached --check
+   if ($LASTEXITCODE -ne 0) { throw "Bitte die von Git gemeldeten Änderungen prüfen." }
+   ```
+
+   ```powershell
+   git commit -m "Moderation, Suche und Markdown für den Rollout vorbereiten"
+   if ($LASTEXITCODE -ne 0) { throw "Der Release-Commit wurde nicht erstellt." }
+   git push origin main
+   if ($LASTEXITCODE -ne 0) { throw "Der Release-Commit wurde nicht veröffentlicht." }
+   git rev-parse HEAD
+   ```
+2. **Per SSH auf dem Server** zunächst den aktiven Commit festhalten, die tatsächlichen Laufzeitversionen prüfen und ein frisches Backup anstoßen. `pg_trgm` muss in PostgreSQL verfügbar sein. Die Migration aktiviert die Erweiterung in der Anwendungsdatenbank.
+
+   ```bash
+   readlink -f /opt/omsi-mod-hub/current
+   sudo -iu omsi git -C /opt/omsi-mod-hub/current rev-parse HEAD
+   /usr/bin/node --version
+   sudo -iu omsi sh -c 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm --version'
+   caddy version
+   sudo -u postgres psql -d omsi_mod_hub -Atc "SELECT name, default_version FROM pg_available_extensions WHERE name = 'pg_trgm';"
+   sudo systemctl start omsi-mod-hub-backup.service
+   sudo journalctl -u omsi-mod-hub-backup.service -n 20 --no-pager
+   ```
+
+   Für die Projektskripte sind Node `24.23.0` und pnpm `12.15.0` in `package.json` eingetragen. Der laufende Dienst verwendet separat `/usr/bin/node`. Bei einer vorhandenen Node-24-LTS-Installation das App-Deployment und ein System-Node-Update zu unterschiedlichen Zeitpunkten durchführen, damit sich Startfehler zuordnen lassen. Erst nach erfolgreichem Backup und sichtbarer `pg_trgm`-Zeile fortfahren.
+3. **Caddy vorbereiten.** In den bestehenden Block für die Hauptdomain die folgenden Zeilen aufnehmen. Der übrige Caddyfile enthält die servereigene Konfiguration. Bei Caddy vor 2.8 `skip_log` verwenden.
+
+   ```caddyfile
+   @private_appeal path /appeal /appeal/ /de/appeal /de/appeal/ /en/appeal /en/appeal/
+   log_skip @private_appeal
+   ```
+
+   ```bash
+   sudo cp -a /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.bak.$(date -u +%Y%m%d%H%M%S)"
+   sudoedit /etc/caddy/Caddyfile
+   sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && sudo systemctl reload caddy
+   ```
+
+4. **Das aktualisierte Deploy-Skript übernehmen und den geprüften Commit ausrollen.** `VOLLSTÄNDIGE_SHA` ersetzen. Die Befehle im inneren Block laufen als `omsi`. `EXPECTED_COMMIT` bricht vor Installation und Migration ab, falls `main` inzwischen auf einen anderen Stand zeigt.
+
+   ```bash
+   sudo -iu omsi
+   (
+     set -e
+     export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+     export EXPECTED_COMMIT='VOLLSTÄNDIGE_SHA'
+     deploy_source=$(mktemp -d)
+     git clone --quiet --depth 1 --branch main git@github.com:Tiegertosch/Omsi-Mod-Hub.git "$deploy_source"
+     cd "$deploy_source"
+     test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+     version=$(pnpm --version)
+     if [ "$version" != 12.15.0 ]; then
+       echo "Erwartet: pnpm 12.15.0, gefunden: $version" >&2
+       exit 1
+     fi
+     bash -n deploy/deploy.sh
+     install -m 755 deploy/deploy.sh /opt/omsi-mod-hub/deploy.sh
+     /opt/omsi-mod-hub/deploy.sh
+   )
+   exit
+   ```
+
+   Das Skript meldet den ausgecheckten Commit und den erfolgreichen Health-Check oder den Fehler. Es verwendet die vorhandene `.env` auf dem Server. Die Bilder laufen weiter über den lokalen Upload-Ordner, solange `MEDIA_STORAGE` fehlt oder `local` ist. Die automatische Downloadlink-Prüfung ist in Produktion standardmäßig aktiv. Wer sie erst später einschalten möchte, setzt vorher `LINK_CHECK_ENABLED="false"` in `/etc/omsi-mod-hub/env`.
+5. **Nach dem Deploy prüfen.** Die ersten drei Abfragen sollen HTTP 200 liefern. Für die Header-Prüfung genügt die Seite ohne privates Token.
+
+   ```bash
+   curl -fsS https://omsi-modhub.de/api/health
+   curl -fsS https://omsi-modhub.de/api/health/application
+   curl -fsS https://omsi-modhub.de/api/health/mail
+   curl -fsSI https://omsi-modhub.de/de/appeal | grep -i '^referrer-policy:'
+   sudo journalctl -u omsi-mod-hub -n 60 --no-pager
+   ```
+
+   Erwartet wird `Referrer-Policy: no-referrer`. Im Browser ein vorhandenes Projektbild, die Katalogsuche, einen formatierten Changelog und im Adminbereich die Downloadlinks und Widersprüche prüfen. Den bestehenden Better-Stack-Monitor für den Anwendungs-Health-Check kontrollieren. Für einen vollständigen Moderationstest ein separates Testkonto und Testinhalte verwenden.
+
+**Bei einem Startfehler oder fehlgeschlagenen Health-Check** versucht das Skript, den vorherigen Release wieder zu starten, und prüft dessen Erreichbarkeit. Die Datenbankmigrationen bleiben angewendet. Sobald neue Widerspruchsentscheidungen gespeichert wurden, kann die alte Anwendung diese Datensätze im Moderationsbereich nicht lesen. Bei Fehlern nach der Freigabe den Fehler auf Basis dieses Releases beheben. Eine Datenbankwiederherstellung aus dem Backup würde spätere Änderungen verlieren.
+
 **Update auf den neuesten Stand von `main`:**
 
 ```bash
@@ -311,6 +415,24 @@ sudo systemctl start omsi-mod-hub-cleanup && journalctl -u omsi-mod-hub-cleanup 
 sudo nano /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 ```
+
+### Optionaler S3-Speicher für Bilder
+
+Im Standardbetrieb liegt der Bildspeicher in `UPLOAD_DIR`. Für S3 einen privaten Test-Bucket erstellen und die `MEDIA_S3_*`-Variablen aus `.env.example` setzen. Der Endpunkt muss Pfadstil-Anfragen und bedingte PutObject-Uploads (`If-None-Match: *`) unterstützen. Die Zugangsdaten brauchen Lese-, Schreib- und Löschrechte für Objekte. Bei AWS ermöglicht zusätzlich `s3:ListBucket` auf dem Test-Bucket, fehlende Objekte als 404 zu erkennen.
+
+**Lokal testen:** `MEDIA_STORAGE="s3"` setzen, `pnpm dev` neu starten und in einem Testprojekt ein Titelbild oder einen Screenshot hochladen. Im Browser die `/media/...`-Adresse abrufen, das Bild im Editor löschen und die Adresse erneut ohne Browser-Cache abrufen. Sie soll dann 404 liefern. Für einen reinen Upload-Test eignet sich ein leeres Projekt, weil der Test-Bucket vorhandene Bilder erst nach dem Kopieren enthält.
+
+**Vorhandene Bilder kopieren:** Den Dienst während der abschließenden Kopie und der Umschaltung anhalten, damit keine Bilder parallel geändert werden. Mit `DATABASE_URL`, `UPLOAD_DIR` und `MEDIA_S3_*` für die beabsichtigte Umgebung aus dem Projektordner ausführen:
+
+```bash
+pnpm exec tsx scripts/copy-media-to-s3.ts
+```
+
+Das Skript kopiert die in der Datenbank referenzierten Titelbilder und Screenshots unter ihren bisherigen Schlüsseln. Es prüft jede Kopie bytegenau und kann nach einer Unterbrechung erneut ausgeführt werden. Abweichende Zielobjekte werden nicht überschrieben. Nach einem fehlerfreien Lauf `MEDIA_STORAGE="s3"` setzen, den Dienst starten und vorhandene Bilder sowie einen neuen Upload prüfen. Die lokale Quelle bleibt als Ausgangskopie erhalten. Nach neuen Uploads mit S3 müssen diese für eine Rückkehr zum lokalen Betrieb ebenfalls kopiert werden.
+
+Vor einer produktiven Umstellung die Sicherung und Wiederherstellung des Buckets separat einrichten und testen. `backup.sh` sichert nur PostgreSQL und das lokale Upload-Verzeichnis.
+
+### Backups
 
 **Backups:** täglich um 03:30 Uhr nach `/var/lib/omsi-mod-hub/backups` (14 Tage). Manuell: `sudo -iu omsi /opt/omsi-mod-hub/backup.sh`. Wiederherstellen steht im Kopf von `deploy/backup.sh`.
 

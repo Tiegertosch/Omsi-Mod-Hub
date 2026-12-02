@@ -10,6 +10,7 @@ import { tokenizeQuery } from "@/lib/search-text";
 import { pickTranslation } from "@/lib/translation";
 import { CACHE_TAGS } from "@/server/public-cache";
 
+import { rankCatalogPage } from "./catalog-relevance";
 import { tagSelect, toTagView, type TagView } from "./tags";
 
 const PUBLISHED = "PUBLISHED" as const;
@@ -64,7 +65,7 @@ function toCard(row: CardRow, locale: string): ProjectCard {
   };
 }
 
-const ORDER_BY: Record<CatalogParams["sort"], Prisma.ProjectOrderByWithRelationInput[]> = {
+const ORDER_BY: Record<Exclude<CatalogParams["sort"], "relevance">, Prisma.ProjectOrderByWithRelationInput[]> = {
   newest: [{ publishedAt: "desc" }, { id: "asc" }],
   updated: [{ lastReleaseAt: "desc" }, { publishedAt: "desc" }, { id: "asc" }],
   popular: [{ outboundClickCount: "desc" }, { publishedAt: "desc" }, { id: "asc" }],
@@ -117,6 +118,17 @@ export async function searchProjects(
   "use cache";
   cacheLife("minutes");
   cacheTag(CACHE_TAGS.lists);
+  const sort = params.sort;
+  const terms = sort === "relevance" ? tokenizeQuery(params.q) : [];
+  if (terms.length > 0) {
+    return db.$transaction(async (tx) => {
+      const { ids, ...pagination } = await rankCatalogPage(tx, params, terms, options.categoryId);
+      const rows = await tx.project.findMany({ where: { id: { in: ids } }, include: cardInclude });
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      const items = ids.map((id) => toCard(byId.get(id)!, locale));
+      return { ...pagination, items };
+    }, { isolationLevel: "RepeatableRead" });
+  }
   const where = buildCatalogWhere({ q: params.q, tags: params.tags, price: params.price, categoryId: options.categoryId });
 
   const total = await db.project.count({ where });
@@ -126,7 +138,7 @@ export async function searchProjects(
   const rows = await db.project.findMany({
     where,
     include: cardInclude,
-    orderBy: ORDER_BY[params.sort],
+    orderBy: ORDER_BY[sort === "relevance" ? "newest" : sort],
     skip: (page - 1) * CATALOG_PAGE_SIZE,
     take: CATALOG_PAGE_SIZE,
   });

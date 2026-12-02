@@ -8,6 +8,12 @@ describe("Changelog-Auszug für Update-Mails", () => {
     expect(changelogExcerpt(null)).toBe("");
   });
 
+  it("entfernt Formatierungszeichen, erhält aber Absätze und Listen", () => {
+    expect(changelogExcerpt("## Neuerungen\n- **Neue Haltestellen**\n- *Fahrplan*")).toBe(
+      "Neuerungen\n\n- Neue Haltestellen\n- Fahrplan",
+    );
+  });
+
   it("kürzt lange Texte an einer Wortgrenze mit Auslassungszeichen", () => {
     const text = "Wort ".repeat(40);
     const excerpt = changelogExcerpt(text, 52);

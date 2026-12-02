@@ -15,10 +15,10 @@ import { db } from "@/lib/db";
 import type { FormState } from "@/lib/form-state";
 import { pickTranslation } from "@/lib/translation";
 import { adminActor, adminFail, adminIdSchema, type AdminState } from "@/server/admin-action";
-import { hashAppealToken } from "@/server/appeals";
-import { appealResultEmail } from "@/server/emails";
+import { appealAuditTarget, findAppealAccess } from "@/server/appeals";
+import { accountOrReportAppealResultEmail, appealResultEmail } from "@/server/emails";
 import { sendMailInBackground } from "@/server/mail";
-import { projectsChanged } from "@/server/public-cache";
+import { creatorChanged, projectsChanged } from "@/server/public-cache";
 import { clientKey, consumeRateLimit } from "@/server/rate-limit";
 
 export type AppealErrorCode = "validation" | "rate_limit" | "invalid_link" | "closed" | "generic";
@@ -33,7 +33,8 @@ const HOUR = 60 * 60 * 1000;
  */
 export async function submitAppealAction(_prev: AppealFormState, formData: FormData): Promise<AppealFormState> {
   const token = parseAppealToken(formData.get("token"));
-  if (!token) return { status: "error", code: "invalid_link" };
+  const expected = adminIdSchema.safeParse(formData.get("decisionId"));
+  if (!token || !expected.success) return { status: "error", code: "invalid_link" };
 
   const raw = formData.get("message");
   const message = appealMessageSchema.safeParse(typeof raw === "string" ? raw : "");
@@ -53,14 +54,19 @@ export async function submitAppealAction(_prev: AppealFormState, formData: FormD
 
   const now = new Date();
   const outcome = await db.$transaction(async (tx) => {
+    const access = await findAppealAccess(tx, token);
+    if (!access?.decisionId || access.decisionId !== expected.data) return "invalid_link" as const;
     const decision = await tx.moderationDecision.findUnique({
-      where: { appealTokenHash: hashAppealToken(token) },
-      select: { id: true, projectId: true },
+      where: { id: access.decisionId },
+      select: { id: true, projectId: true, accountId: true, reportId: true },
     });
     if (!decision) return "invalid_link" as const;
     // Bedingt: nur ohne bisherigen Widerspruch und innerhalb der Frist.
     const updated = await tx.moderationDecision.updateMany({
-      where: { id: decision.id, appealStatus: "NONE", appealUntil: { gt: now } },
+      where: {
+        id: decision.id, appealStatus: "NONE", appealUntil: { gt: now },
+        ...(access.receipt ? { report: { status: "DISMISSED", dismissalDecisionId: decision.id } } : {}),
+      },
       data: { appealStatus: "OPEN", appealMessage: message.data, appealedAt: now },
     });
     if (updated.count === 0) return "closed" as const;
@@ -68,8 +74,7 @@ export async function submitAppealAction(_prev: AppealFormState, formData: FormD
       data: {
         actorId: null,
         action: "appeal.create",
-        entityType: "Project",
-        entityId: decision.projectId,
+        ...appealAuditTarget(decision),
         metadata: JSON.stringify({ decisionId: decision.id }),
       },
     });
@@ -104,7 +109,11 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
     select: {
       id: true,
       kind: true,
+      projectId: true,
+      accountId: true,
+      reportId: true,
       appealStatus: true,
+      account: { select: { email: true, emailVerified: true, name: true, preferredLocale: true, isSample: true, username: true } },
       project: {
         select: {
           id: true,
@@ -131,10 +140,28 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
     if (resolved.count === 0) return null;
 
     let restored = false;
-    if (decision === "grant") {
+    const projectStatus = statusReversedOnGrant(record.kind);
+    if (decision === "grant" && project && projectStatus) {
       const result = await tx.project.updateMany({
-        where: { id: project.id, status: statusReversedOnGrant(record.kind) },
+        where: { id: project.id, status: projectStatus },
         data: { status: "PUBLISHED", moderationNote: null, ...(project.publishedAt ? {} : { publishedAt: now }) },
+      });
+      restored = result.count > 0;
+    }
+    if (decision === "grant" && record.kind === "ACCOUNT_BAN" && record.accountId) {
+      const result = await tx.user.updateMany({
+        where: {
+          id: record.accountId, banned: true, banDecisionId: record.id,
+          OR: [{ banExpires: null }, { banExpires: { gt: now } }],
+        },
+        data: { banned: false, banReason: null, banExpires: null, banDecisionId: null },
+      });
+      restored = result.count > 0;
+    }
+    if (decision === "grant" && record.kind === "REPORT_DISMISS" && record.reportId) {
+      const result = await tx.report.updateMany({
+        where: { id: record.reportId, status: "DISMISSED", dismissalDecisionId: record.id },
+        data: { status: "OPEN", resolvedAt: null, resolvedById: null, dismissalDecisionId: null },
       });
       restored = result.count > 0;
     }
@@ -142,8 +169,7 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
       data: {
         actorId: actor.admin.id,
         action: `appeal.${decision}`,
-        entityType: "Project",
-        entityId: project.id,
+        ...appealAuditTarget(record),
         metadata: JSON.stringify({ decisionId: record.id, kind: record.kind, restored }),
       },
     });
@@ -152,7 +178,7 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
   if (!outcome) return adminFail("invalid_transition");
 
   // Beispielkonten haben keine echten Postfächer.
-  if (!project.creator.isSample) {
+  if (project && !project.creator.isSample) {
     const locale = project.creator.preferredLocale ?? project.defaultLocale;
     const title = pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug;
     sendMailInBackground(
@@ -163,8 +189,14 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
       ),
     );
   }
+  if ((record.kind === "ACCOUNT_BAN" || record.kind === "REPORT_DISMISS") && record.account?.emailVerified && !record.account.isSample) {
+    sendMailInBackground(accountOrReportAppealResultEmail(record.account, record.kind, {
+      granted: decision === "grant", restored: outcome.restored, note: note.data,
+    }));
+  }
 
-  if (outcome.restored) projectsChanged([project.slug]);
+  if (outcome.restored && project) projectsChanged([project.slug]);
+  if (outcome.restored && record.kind === "ACCOUNT_BAN" && record.account) creatorChanged(record.account.username);
   refresh();
   return { status: "success" };
 }

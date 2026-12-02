@@ -37,9 +37,15 @@ test("Suche auf der Startseite führt über die Ergebnisliste zur Detailseite", 
   // Der Header hat bewusst keine eigene Suche mehr.
   await expect(page.getByRole("banner").getByRole("searchbox")).toHaveCount(0);
   const search = page.getByRole("main").getByRole("searchbox", { name: "Mods durchsuchen" });
-  await search.fill("gelenkbus");
+  await search.fill("lenkbus");
   await search.press("Enter");
-  await expect(page).toHaveURL(/\/de\/search\?q=gelenkbus/);
+  await expect(page).toHaveURL(/\/de\/search\?q=lenkbus/);
+  const relevance = page.getByRole("link", { name: "Relevanz", exact: true });
+  await expect(relevance).toHaveAttribute("aria-current", "true");
+  await page.getByRole("link", { name: "Neueste", exact: true }).click();
+  await expect(page).toHaveURL(/q=lenkbus&sort=newest/);
+  await relevance.click();
+  await expect(page).toHaveURL(/\/de\/search\?q=lenkbus$/);
   await page.getByRole("link", { name: "Gelenkbus GL18 (fiktives Modell)" }).click();
   await expect(page).toHaveURL(/\/de\/mods\/gelenkbus-gl18$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gelenkbus GL18 (fiktives Modell)");

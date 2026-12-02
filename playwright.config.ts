@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 // Muss zu BETTER_AUTH_URL passen, damit Links aus E-Mails auf den Testserver zeigen.
 const PORT = Number(process.env.E2E_PORT ?? 3000);
 // Eigener Mail-Ordner für die Tests: ./.dev-mail der lokalen Entwicklung bleibt unberührt.
-const E2E_MAIL_DIR = path.join(process.cwd(), ".e2e-mail");
+const E2E_MAIL_DIR = process.env.E2E_MAIL_DIR ?? path.join(process.cwd(), ".e2e-mail");
 
 /**
  * End-to-End-Tests gegen den Produktionsbuild.
@@ -28,6 +28,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: "list",
+  outputDir: process.env.OMSI_ISOLATED_TEST === "1" ? ".test-env/playwright-results" : "test-results",
   globalTeardown: "./tests/e2e/global-teardown.ts",
   use: {
     baseURL: `http://localhost:${PORT}`,
@@ -35,13 +36,13 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: `pnpm start --port ${PORT}`,
+  webServer: process.env.OMSI_MANAGED_TEST_SERVER === "1" ? undefined : {
+    command: `node node_modules/next/dist/bin/next start -H localhost --port ${PORT}`,
     url: `http://localhost:${PORT}/de`,
     // Nie einen schon laufenden Server mitbenutzen (z. B. `pnpm dev` oder einen
     // hängengebliebenen Testserver): Ist der Port belegt, bricht der Lauf ab.
     reuseExistingServer: false,
     timeout: 60_000,
-    env: { MAIL_TRANSPORT: "file", DEV_MAIL_DIR: E2E_MAIL_DIR },
+    env: { MAIL_TRANSPORT: "file", DEV_MAIL_DIR: E2E_MAIL_DIR, LINK_CHECK_ENABLED: "false", MEDIA_STORAGE: "local" },
   },
 });

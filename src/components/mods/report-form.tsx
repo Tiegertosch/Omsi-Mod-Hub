@@ -6,6 +6,7 @@ import { useActionState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useCaptcha } from "@/components/ui/captcha";
+import { Link } from "@/i18n/navigation";
 import { reportProject, type ReportFormState } from "@/server/actions/report-project";
 
 const REASONS = [
@@ -43,9 +44,16 @@ export function ReportForm({ projectId }: { projectId: string }) {
 
       <div className="border-t border-border px-4 pt-3 pb-4">
         {state.status === "success" ? (
-          <p role="status" className="text-sm text-success">
-            {t("success")}
-          </p>
+          <div className="space-y-2">
+            <p role="status" className="text-sm text-success">{t("success")}</p>
+            {state.receiptToken ? (
+              <p className="text-sm text-muted">
+                <Link href={{ pathname: "/appeal", query: { token: state.receiptToken } }} prefetch={false} className="font-medium text-accent underline">
+                  {t("receiptLink")}
+                </Link>{" "}{t("receiptHint")}
+              </p>
+            ) : null}
+          </div>
         ) : (
           <form action={formAction} className="space-y-4">
             <p className="text-sm text-muted">{t("intro")}</p>

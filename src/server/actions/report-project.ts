@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ReportReason } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { recordApplicationError } from "@/server/application-health";
+import { newAppealToken } from "@/server/appeals";
 import { consumeCaptcha } from "@/server/captcha";
 import { clientKey, consumeRateLimit } from "@/server/rate-limit";
 import { needsTermsConsent } from "@/lib/legal";
@@ -12,7 +13,7 @@ import { getCurrentUser } from "@/server/session";
 
 export type ReportFormState =
   | { status: "idle" }
-  | { status: "success" }
+  | { status: "success"; receiptToken?: string }
   | { status: "error"; code: "validation" | "captcha" | "rate_limit" | "not_found" | "terms_required" | "generic" };
 
 const reportSchema = z.object({
@@ -60,15 +61,17 @@ export async function reportProject(_prev: ReportFormState, formData: FormData):
     // Gäste dürfen melden; ein angemeldetes Konto braucht die Zustimmung zu den Nutzungsbedingungen.
     const reporter = await getCurrentUser();
     if (reporter && needsTermsConsent(reporter.termsVersion)) return { status: "error", code: "terms_required" };
+    const receipt = reporter ? null : newAppealToken();
     await db.report.create({
       data: {
         projectId: project.id,
         reporterId: reporter?.id ?? null,
+        guestReceiptHash: receipt?.hash,
         reason: parsed.data.reason,
         description: parsed.data.description,
       },
     });
-    return { status: "success" };
+    return { status: "success", receiptToken: receipt?.token };
   } catch {
     recordApplicationError("reports", "handled");
     return { status: "error", code: "generic" };

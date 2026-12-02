@@ -27,6 +27,10 @@ EXAMPLE.COM {
 
 	reverse_proxy 127.0.0.1:3000
 
+	# Diese URLs enthalten private Widerspruchs- oder Status-Tokens.
+	@private_appeal path /appeal /appeal/ /de/appeal /de/appeal/ /en/appeal /en/appeal/
+	log_skip @private_appeal
+
 	log {
 		output file /var/log/caddy/omsi-mod-hub.log {
 			roll_size 20MiB

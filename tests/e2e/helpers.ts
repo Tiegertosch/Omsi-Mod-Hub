@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -10,7 +10,11 @@ import { slugify } from "../../src/lib/slug";
 
 export const E2E_MAIL_DOMAIN = "e2e.example.com";
 // Wie E2E_MAIL_DIR in playwright.config.ts (dorthin schreibt der Testserver).
-const MAIL_DIR = path.join(process.cwd(), ".e2e-mail");
+const MAIL_DIR = process.env.E2E_MAIL_DIR ?? path.join(process.cwd(), ".e2e-mail");
+
+export function runTestScript(script: string, ...args: string[]) {
+  return execFileSync(process.execPath, ["node_modules/tsx/dist/cli.mjs", script, ...args], { encoding: "utf8" }).trim();
+}
 
 export function uniqueUser(prefix = "e2e") {
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -221,7 +225,7 @@ export async function createAdmin(browser: Browser) {
   const page = await context.newPage();
   const user = uniqueUser("e2e-admin");
   await registerAndVerify(page, user);
-  execSync(`pnpm user:set-role ${user.email} admin`, { stdio: "pipe" });
+  runTestScript("scripts/set-role.ts", user.email, "admin");
   // Admin-Rechte gelten erst mit Zwei-Faktor-Anmeldung.
   const twoFactor = await enableTwoFactor(page, user.password);
   return { page, user, twoFactor };
@@ -233,5 +237,5 @@ export async function adminPage(browser: Browser) {
 
 /** Setzt die gespeicherte Zustimmung zu den Nutzungsbedingungen eines Testkontos (null = keine). */
 export function setTermsVersion(email: string, version: string | null) {
-  execSync(`pnpm exec tsx tests/e2e/support/set-terms-version.ts ${email} ${version ?? "null"}`, { stdio: "pipe" });
+  runTestScript("tests/e2e/support/set-terms-version.ts", email, version ?? "null");
 }

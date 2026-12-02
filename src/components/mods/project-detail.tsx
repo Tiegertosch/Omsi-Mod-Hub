@@ -20,23 +20,6 @@ import { RelatedProjectList } from "./related-project-list";
 import { ReportForm } from "./report-form";
 import { RequirementList } from "./requirement-list";
 
-/** Gibt Nutzertext sicher als Absätze aus (kein HTML, React escaped den Inhalt). */
-function TextBlock({ text, lang }: { text: string; lang: string }) {
-  return (
-    <div lang={lang} className="space-y-3 text-[0.95rem] leading-relaxed text-fg/90">
-      {text
-        .split(/\n{2,}/)
-        .map((paragraph) => paragraph.trim())
-        .filter(Boolean)
-        .map((paragraph, index) => (
-          <p key={index} className="whitespace-pre-line">
-            {paragraph}
-          </p>
-        ))}
-    </div>
-  );
-}
-
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="border-t border-border pt-8">
@@ -273,9 +256,7 @@ export async function ProjectDetailView({
                         </time>
                       </h3>
                       {version.changelog ? (
-                        <div className="mt-2">
-                          <TextBlock text={version.changelog} lang={project.defaultLocale} />
-                        </div>
+                        <RichText text={version.changelog} lang={project.defaultLocale} headingLevel={4} className="mt-2" />
                       ) : null}
                     </li>
                   ))}

@@ -32,25 +32,26 @@ function Inline({ nodes }: { nodes: RichInline[] }) {
   });
 }
 
-/**
- * Formatierter Nutzertext (Beschreibung, Installationsanleitung), siehe
- * `src/lib/rich-text.ts`. Überschriften beginnen bei h3, weil die Abschnitte
- * der Projektseite selbst h2 sind.
- */
-export function RichText({ text, lang, className }: { text: string; lang?: string; className?: string }) {
+const HEADINGS = { 2: ["h2", "h3"], 3: ["h3", "h4"], 4: ["h4", "h5"] } as const;
+
+/** Formatierter Nutzertext. Die erste Überschrift richtet sich nach dem umgebenden Abschnitt. */
+export function RichText({ text, lang, className, headingLevel = 3 }: {
+  text: string; lang?: string; className?: string; headingLevel?: keyof typeof HEADINGS;
+}) {
+  const [Heading, Subheading] = HEADINGS[headingLevel];
   return (
     <div lang={lang} className={cn("space-y-3 text-[0.95rem] leading-relaxed break-words text-fg/90", className)}>
       {parseRichText(text).map((block, index) => {
         switch (block.type) {
           case "heading":
             return block.level === 2 ? (
-              <h3 key={index} className="pt-2 text-lg font-semibold text-fg">
+              <Heading key={index} className="pt-2 text-lg font-semibold text-fg">
                 <Inline nodes={block.content} />
-              </h3>
+              </Heading>
             ) : (
-              <h4 key={index} className="pt-1 text-base font-semibold text-fg">
+              <Subheading key={index} className="pt-1 text-base font-semibold text-fg">
                 <Inline nodes={block.content} />
-              </h4>
+              </Subheading>
             );
           case "paragraph":
             return (

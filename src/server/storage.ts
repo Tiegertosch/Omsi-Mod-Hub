@@ -2,47 +2,57 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
 
 import { MEDIA_KEY_PATTERN } from "@/lib/image-signature";
 
-/**
- * Ablage hochgeladener Medien im lokalen Dateisystem (UPLOAD_DIR, Standard
- * ./storage/uploads). Bewusst außerhalb von /public: Next.js liefert dort nur
- * Dateien aus, die beim Build vorhanden waren. Ausgeliefert wird über /media/[key].
- * Für mehrere Server-Instanzen ist ein gemeinsamer Objektspeicher (z. B. S3) nötig.
- */
-// Laufzeit-Verzeichnis: vom Build-Tracing ausnehmen (turbopackIgnore), sonst würde das ganze Projekt gebündelt.
-const UPLOAD_DIR = path.resolve(
-  /*turbopackIgnore: true*/ process.env.UPLOAD_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "storage", "uploads"),
-);
+import { MEDIA_UPLOAD_DIR, mediaFilePath } from "./media-files";
+import { createS3MediaStore } from "./media-s3";
 
-function pathForKey(key: string) {
-  // Schlüssel sind streng geprüft – kein Pfad kann das Upload-Verzeichnis verlassen.
-  if (!MEDIA_KEY_PATTERN.test(key)) throw new Error("Ungültiger Medien-Schlüssel.");
-  return path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, key);
+let s3: ReturnType<typeof createS3MediaStore> | undefined;
+
+function remoteStorage() {
+  const storage = process.env.MEDIA_STORAGE ?? "local";
+  if (storage === "local") return null;
+  if (storage === "s3") return (s3 ??= createS3MediaStore());
+  throw new Error("MEDIA_STORAGE muss local oder s3 sein.");
+}
+
+function isMissing(error: unknown) {
+  return (error as NodeJS.ErrnoException | undefined)?.code === "ENOENT";
 }
 
 export async function storeMedia(data: Buffer): Promise<string> {
-  await mkdir(UPLOAD_DIR, { recursive: true });
   const key = `${randomBytes(16).toString("hex")}.webp`;
-  await writeFile(pathForKey(key), data, { flag: "wx" });
+  const remote = remoteStorage();
+  if (remote) {
+    if (!(await remote.create(key, data))) throw new Error("Medien-Schlüssel existiert bereits.");
+  } else {
+    await mkdir(MEDIA_UPLOAD_DIR, { recursive: true });
+    await writeFile(mediaFilePath(key), data, { flag: "wx" });
+  }
   return key;
 }
 
 export async function readMedia(key: string): Promise<Buffer | null> {
+  if (!MEDIA_KEY_PATTERN.test(key)) return null;
+  const remote = remoteStorage();
+  if (remote) return remote.read(key);
   try {
-    return await readFile(pathForKey(key));
-  } catch {
-    return null;
+    return await readFile(mediaFilePath(key));
+  } catch (error) {
+    if (isMissing(error)) return null;
+    throw error;
   }
 }
 
 export async function deleteMedia(key: string | null): Promise<void> {
-  if (!key) return;
+  if (!key || !MEDIA_KEY_PATTERN.test(key)) return;
   try {
-    await unlink(pathForKey(key));
-  } catch {
-    // Datei existiert nicht (mehr) – nichts zu tun.
+    const remote = remoteStorage();
+    if (remote) await remote.delete(key);
+    else await unlink(mediaFilePath(key));
+  } catch (error) {
+    // Aufrufer haben die Referenz häufig bereits aus der Datenbank entfernt.
+    if (!isMissing(error)) console.error(`[media] Löschen fehlgeschlagen: ${key}`);
   }
 }

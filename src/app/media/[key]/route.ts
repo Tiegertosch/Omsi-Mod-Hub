@@ -8,7 +8,11 @@ export async function GET(_request: Request, context: RouteContext<"/media/[key]
   const { key } = await context.params;
   if (!MEDIA_KEY_PATTERN.test(key)) return new NextResponse(null, { status: 404 });
 
-  const data = await readMedia(key);
+  const data = await readMedia(key).catch(() => {
+    console.error(`[media] Abruf fehlgeschlagen: ${key}`);
+    return undefined;
+  });
+  if (data === undefined) return new NextResponse(null, { status: 503, headers: { "Cache-Control": "no-store" } });
   if (!data) return new NextResponse(null, { status: 404 });
 
   return new NextResponse(new Uint8Array(data), {

@@ -1,7 +1,5 @@
+import path from "node:path";
 import type { NextConfig } from "next";
-import createNextIntlPlugin from "next-intl/plugin";
-
-const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 /**
  * Content-Security-Policy ohne Nonces (Next.js-Leitfaden „Without Nonces“):
@@ -48,6 +46,7 @@ const nextConfig: NextConfig = {
   // capjs-core lädt für die (nicht genutzte) Instrumentierung esbuild dynamisch nach.
   serverExternalPackages: ["sharp", "pg", "capjs-core"],
   experimental: {
+    agentUpgrade: "security",
     // Bild-Uploads (max. 5 MB pro Datei) laufen über Server Actions; Standard wäre 1 MB.
     serverActions: { bodySizeLimit: "6mb" },
   },
@@ -62,6 +61,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      {
+        source: "/:locale(de|en)?/appeal",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
       // Interne Bereiche nie indexieren (zusätzlich zu robots.txt).
       {
         source: "/:locale(de|en)/:area(dashboard|admin)/:path*",
@@ -71,4 +74,20 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withNextIntl(nextConfig);
+export default async function config(): Promise<NextConfig> {
+  if (process.env.OMSI_LOCAL_E2E === "1") {
+    // Der Testbuild lädt dieselbe Übersetzungskonfiguration, braucht aber keinen Nachrichten-Extractor.
+    return {
+      ...nextConfig,
+      distDir: ".test-env/next",
+      typescript: { tsconfigPath: ".test-env/tsconfig.json" },
+      webpack(config) {
+        config.resolve.alias["next-intl/config"] = path.resolve("src/i18n/request.ts");
+        config.module.rules.unshift({ test: /globals\.css$/, enforce: "pre", use: "@tailwindcss/turbopack" });
+        return config;
+      },
+    };
+  }
+  const { default: createNextIntlPlugin } = await import("next-intl/plugin");
+  return createNextIntlPlugin("./src/i18n/request.ts")(nextConfig);
+}

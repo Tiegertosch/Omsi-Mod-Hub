@@ -5,7 +5,7 @@ import Form from "next/form";
 import { buttonStyles } from "@/components/ui/button";
 import { Skeleton, EmptyState } from "@/components/ui/state";
 import { getPathname, Link } from "@/i18n/navigation";
-import { catalogQuery, CATALOG_PRICES, CATALOG_SORTS, toggleTag, type CatalogParams } from "@/lib/catalog-params";
+import { catalogQuery, CATALOG_PRICES, CATALOG_SORTS, defaultCatalogSort, toggleTag, type CatalogParams } from "@/lib/catalog-params";
 import { cn } from "@/lib/utils";
 import type { CategorySummary } from "@/server/data/categories";
 import { searchProjects } from "@/server/data/projects";
@@ -15,6 +15,7 @@ import { Pagination } from "./pagination";
 import { ProjectGrid, ProjectGridSkeleton } from "./project-grid";
 
 const SORT_LABEL_KEYS = {
+  relevance: "sortRelevance",
   newest: "sortNewest",
   updated: "sortUpdated",
   popular: "sortPopular",
@@ -105,6 +106,8 @@ export async function CatalogResults({
   const visibleTags = popularTags.filter((tag) => !params.tags.includes(tag.slug));
   const hasFilters = params.q.length > 0 || params.tags.length > 0 || params.price !== "all";
   const baseQuery = catalogQuery({ ...params, page: 1 });
+  const hasSearchTerms = defaultCatalogSort(params.q) === "relevance";
+  const sorts = hasSearchTerms ? CATALOG_SORTS : CATALOG_SORTS.filter((sort) => sort !== "relevance");
 
   return (
     <div>
@@ -125,7 +128,7 @@ export async function CatalogResults({
           {params.tags.map((tag) => (
             <input key={tag} type="hidden" name="tag" value={tag} />
           ))}
-          {params.sort !== "newest" ? <input type="hidden" name="sort" value={params.sort} /> : null}
+          {baseQuery.sort ? <input type="hidden" name="sort" value={params.sort} /> : null}
           {params.price !== "all" ? <input type="hidden" name="price" value={params.price} /> : null}
           <button type="submit" className={buttonStyles({ variant: "secondary" })}>
             {t("apply")}
@@ -137,8 +140,8 @@ export async function CatalogResults({
             <span className="text-xs font-medium tracking-wide text-subtle uppercase" id="sort-label">
               {t("sortLabel")}
             </span>
-            <ul aria-labelledby="sort-label" className={segmentListClass}>
-              {CATALOG_SORTS.map((sort) => {
+            <ul aria-labelledby="sort-label" className={cn(segmentListClass, hasSearchTerms && "grid grid-cols-2 sm:flex")}>
+              {sorts.map((sort) => {
                 const active = params.sort === sort;
                 return (
                   <li key={sort} className="flex-1 sm:flex-none">

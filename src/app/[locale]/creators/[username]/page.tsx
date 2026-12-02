@@ -9,9 +9,11 @@ import { CreatorAvatar } from "@/components/creators/creator-card";
 import { ProjectGrid, ProjectGridSkeleton } from "@/components/mods/project-grid";
 import { Badge } from "@/components/ui/badge";
 import { Container } from "@/components/ui/container";
+import { RichText } from "@/components/ui/rich-text";
 import { Notice, Skeleton } from "@/components/ui/state";
 import { externalHost } from "@/lib/external-url";
 import { localizedAlternates, truncateDescription } from "@/lib/metadata";
+import { richTextToPlain } from "@/lib/rich-text";
 import { getCreatorByUsername } from "@/server/data/creators";
 import { getCreatorProjects } from "@/server/data/projects";
 
@@ -23,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!creator) notFound();
   return {
     title: creator.displayName,
-    description: creator.bio ? truncateDescription(creator.bio) : undefined,
+    description: creator.bio ? truncateDescription(richTextToPlain(creator.bio)) : undefined,
     alternates: localizedAlternates(locale, `/creators/${creator.username}`),
     robots: creator.isSample ? { index: false, follow: true } : undefined,
     openGraph: { type: "profile", title: creator.displayName },
@@ -70,7 +72,7 @@ async function CreatorProfile({ params }: Pick<Props, "params">) {
               </a>
             ) : null}
           </div>
-          {creator.bio ? <p className="mt-4 max-w-3xl whitespace-pre-line text-fg/90">{creator.bio}</p> : null}
+          {creator.bio ? <RichText text={creator.bio} headingLevel={2} className="mt-4 max-w-3xl" /> : null}
         </div>
       </header>
 

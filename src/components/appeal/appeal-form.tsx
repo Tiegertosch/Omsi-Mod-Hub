@@ -9,16 +9,17 @@ import { APPEAL_MESSAGE_MAX } from "@/lib/appeals";
 import { submitAppealAction, type AppealFormState } from "@/server/actions/appeals";
 
 /** Widerspruch per Link aus der E-Mail; funktioniert ohne JavaScript. */
-export function AppealForm({ token }: { token: string }) {
+export function AppealForm({ token, decisionId, guest }: { token: string; decisionId: string; guest: boolean }) {
   const t = useTranslations("Appeal");
   const [state, formAction] = useActionState<AppealFormState, FormData>(submitAppealAction, { status: "idle" });
 
-  if (state.status === "success") return <FormAlert tone="success">{t("received")}</FormAlert>;
+  if (state.status === "success") return <FormAlert tone="success">{t(guest ? "guestReceived" : "received")}</FormAlert>;
 
   const error = state.status === "error" ? state : null;
   return (
     <form action={formAction} className="space-y-5" noValidate>
       <input type="hidden" name="token" value={token} />
+      <input type="hidden" name="decisionId" value={decisionId} />
       {error && error.code !== "validation" ? (
         <FormAlert tone="error">{t(`errors.${error.code}`, { max: APPEAL_MESSAGE_MAX })}</FormAlert>
       ) : null}

@@ -83,6 +83,7 @@
     "pricePaid": "Payware",
     "sortLabel": "Sort by",
     "sortNewest": "Newest",
+    "sortRelevance": "Relevance",
     "sortUpdated": "Recently updated",
     "sortPopular": "Most visited",
     "apply": "Apply",
@@ -186,6 +187,8 @@
     "submit": "Send report",
     "submitting": "Sending …",
     "success": "Thank you! Your report has been saved and will be reviewed.",
+    "receiptLink": "Private status link",
+    "receiptHint": "Save this link. You can use it to check the decision and appeal a dismissal.",
     "errorValidation": "Please choose a reason and check the description.",
     "errorRateLimit": "Too many reports in a short time. Please try again later.",
     "errorNotFound": "This project can no longer be reported.",
@@ -543,6 +546,9 @@
       "closedBy": "Closed by {admin} on {date}",
       "viewProject": "View project",
       "note": "Internal note (optional)",
+      "dismissalReason": "Reason for the person who submitted the report",
+      "dismissalReasonHint": "Required when dismissing a report. Sent by email with the appeal link.",
+      "dismissalReasonReceiptHint": "Required when dismissing a report. The person who reported it can read the reason using their private status link.",
       "noteHint": "Only visible to admins. Leaving it empty keeps an existing note.",
       "actions": {
         "start": "Start working on it",
@@ -640,7 +646,7 @@
     },
     "appeals": {
       "title": "Appeals",
-      "description": "Review and decide appeals by creators against hidden or rejected projects.",
+      "description": "Review and decide appeals about projects, account bans and dismissed reports.",
       "filterLabel": "Filter by status",
       "status": {
         "OPEN": "Open",
@@ -649,19 +655,25 @@
       },
       "empty": "No appeals with this status.",
       "appealedBy": "Appeal by @{username} on {date}",
+      "guestAppealedOn": "Guest appeal on {date}",
       "decidedOn": "Decision of {date}",
       "reason": "Reason for the decision",
       "message": "Appeal",
       "resolutionNote": "Reasoning on the appeal",
       "resolvedBy": "Decided by {admin} on {date}",
       "viewProject": "View project",
-      "note": "Reasoning (sent to the creator by email)",
+      "note": "Reasoning (sent to the affected person by email)",
+      "noteHintBan": "Granting lifts this account ban if it is still active. Project statuses are reviewed individually.",
+      "noteHintReport": "Granting reopens the report if it is still dismissed under this decision.",
       "noteHint": "“Grant” publishes the project again if it is still hidden or rejected.",
       "grant": "Grant",
       "deny": "Reject"
     },
     "links": {
       "title": "Download links ({count})",
+      "empty": "This project has no download links yet.",
+      "checkWarning": "Review download links",
+      "checkMissing": "Not found twice (404 or 410)",
       "status": {
         "UNCHECKED": "Unchecked",
         "OK": "OK",
@@ -941,6 +953,10 @@
     "submittedAt": "Submitted on {date}",
     "by": "by @{username}",
     "preview": "Preview",
+    "moderateLinks": "Moderate download links",
+    "showLinksToReview": "Only projects with flagged links",
+    "showAllPublished": "Show all published projects",
+    "noLinksToReview": "No flagged download links to review.",
     "approve": "Approve",
     "reject": "Reject",
     "rejectNote": "Reason for the creator",
@@ -1001,6 +1017,22 @@
         "subject": "Appeal rejected: {title} – OMSI Mod Hub",
         "body": "Hi {name},\n\nyour appeal regarding your project “{title}” has been reviewed. The decision stands.\n\nModerators’ reasoning:\n\n{note}\n\nIndependently of this, you can contact a certified out-of-court dispute settlement body or take legal action.\n\n{url}"
       }
+    },
+    "reportDismissed": {
+      "subject": "Your report was dismissed – OMSI Mod Hub",
+      "body": "Hello {name},\n\nthe moderation team reviewed and dismissed your report ({reportId}).\n\nReason\n\n{reason}"
+    },
+    "otherAppealResult": {
+      "granted": {
+        "subject": "Appeal granted – OMSI Mod Hub",
+        "body": "Hello {name},\n\nthe moderation team granted your appeal.{status}\n\nReason\n\n{note}"
+      },
+      "denied": {
+        "subject": "Appeal rejected – OMSI Mod Hub",
+        "body": "Hello {name},\n\nthe moderation team rejected your appeal.\n\nReason\n\n{note}"
+      },
+      "unbanned": " Your account ban has been lifted.",
+      "reopened": " Your report has been reopened for review."
     },
     "link": {
       "blocked": {
@@ -1087,13 +1119,21 @@
   },
   "Appeal": {
     "title": "Appeal a decision",
-    "description": "Here you can appeal a moderation decision about your project.",
+    "description": "Here you can appeal a moderation decision.",
     "invalidLink": "This link is invalid. Please use the link from the email about the decision.",
     "kind": {
       "PROJECT_HIDE": "Project hidden",
-      "PROJECT_REJECT": "Project not approved"
+      "PROJECT_REJECT": "Project not approved",
+      "ACCOUNT_BAN": "Account banned",
+      "REPORT_DISMISS": "Report dismissed"
     },
     "project": "Project",
+    "account": "Account",
+    "reportReference": "Report reference",
+    "reportStatus": "Report status",
+    "receiptStatus": { "OPEN": "Open", "IN_REVIEW": "In review", "RESOLVED": "Resolved", "DISMISSED": "Dismissed" },
+    "guestReceived": "Your appeal has been received. You can check the result using your private status link.",
+    "guestOpen": "Your appeal from {date} is under review. The result will appear here.",
     "decision": "Decision",
     "decidedAt": "Date",
     "reason": "Moderators’ reasoning",

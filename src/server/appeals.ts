@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 
+import type { Prisma } from "@/generated/prisma/client";
 import { appealDeadline } from "@/lib/appeals";
 
 /**
@@ -21,4 +22,28 @@ export function hashAppealToken(token: string): string {
 /** Pfad der Widerspruchsseite; das Token steht im Query-String wie beim Passwort-Reset. */
 export function appealPath(locale: string, token: string): string {
   return `/${locale}/appeal?token=${token}`;
+}
+
+export function appealAuditTarget(decision: { projectId: string | null; accountId: string | null; reportId: string | null }) {
+  if (decision.reportId) return { entityType: "Report", entityId: decision.reportId };
+  if (decision.projectId) return { entityType: "Project", entityId: decision.projectId };
+  if (decision.accountId) return { entityType: "User", entityId: decision.accountId };
+  throw new Error("Moderationsentscheidung ohne Ziel.");
+}
+
+/** Ein Gastlink gehört zur Meldung und bleibt nach einer erneuten Prüfung verwendbar. */
+export async function findAppealAccess(db: Prisma.TransactionClient, token: string) {
+  const hash = hashAppealToken(token);
+  const direct = await db.moderationDecision.findUnique({ where: { appealTokenHash: hash }, select: { id: true } });
+  if (direct) return { decisionId: direct.id, receipt: null };
+
+  const receipt = await db.report.findUnique({
+    where: { guestReceiptHash: hash },
+    select: {
+      id: true, status: true, dismissalDecisionId: true,
+      decisions: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { id: true } },
+    },
+  });
+  if (!receipt) return null;
+  return { decisionId: receipt.dismissalDecisionId ?? receipt.decisions[0]?.id ?? null, receipt: { id: receipt.id, status: receipt.status } };
 }

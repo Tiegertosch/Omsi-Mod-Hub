@@ -31,8 +31,10 @@ export function decisionKindFor(action: AdminProjectAction): ModerationDecisionK
  * veröffentlicht. Hat sich der Status inzwischen geändert (z. B. vom Creator
  * überarbeitet oder schon wieder eingeblendet), bleibt das Projekt unverändert.
  */
-export function statusReversedOnGrant(kind: ModerationDecisionKind): ProjectStatus {
-  return kind === "PROJECT_HIDE" ? "HIDDEN" : "REJECTED";
+export function statusReversedOnGrant(kind: ModerationDecisionKind): ProjectStatus | null {
+  if (kind === "PROJECT_HIDE") return "HIDDEN";
+  if (kind === "PROJECT_REJECT") return "REJECTED";
+  return null;
 }
 
 export type AppealDecision = "grant" | "deny";

@@ -2,8 +2,9 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
+import { RichTextField } from "@/components/editor/rich-text-field";
 import { useEditorForm } from "@/components/editor/use-editor-form";
-import { FormAlert, TextAreaField, TextField } from "@/components/ui/form";
+import { FormAlert, TextField } from "@/components/ui/form";
 import { PendingButton } from "@/components/ui/pending-button";
 import { MAX_EXTERNAL_URL_LENGTH } from "@/lib/external-url";
 import { becomeCreatorAction, updateCreatorProfileAction } from "@/server/actions/creator-profile";
@@ -36,7 +37,7 @@ export function CreatorProfileForm({
         hint={t("displayNameHint")}
         error={fieldError("displayName")}
       />
-      <TextAreaField
+      <RichTextField
         id="creator-bio"
         name="bio"
         label={t("bio")}

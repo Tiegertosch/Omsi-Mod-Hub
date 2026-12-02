@@ -49,6 +49,11 @@ async function main() {
       db.report.deleteMany({
         where: {
           status: { in: ["RESOLVED", "DISMISSED"] },
+          decisions: { none: { OR: [
+            { appealStatus: "OPEN" },
+            { appealStatus: "NONE", appealUntil: { gte: now } },
+            { appealStatus: { in: ["GRANTED", "DENIED"] }, resolvedAt: { gte: cutoff.closedAppealBefore } },
+          ] } },
           OR: [
             { resolvedAt: { lt: cutoff.closedReportBefore } },
             { resolvedAt: null, createdAt: { lt: cutoff.closedReportBefore } },

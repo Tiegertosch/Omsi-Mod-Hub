@@ -4,12 +4,15 @@ import { FormAlert, TextAreaField } from "@/components/ui/form";
 import { PendingButton } from "@/components/ui/pending-button";
 import { ADMIN_LIMITS } from "@/lib/admin-forms";
 import type { ReportAction } from "@/lib/moderation";
+import { PROJECT_LIMITS } from "@/lib/project-rules";
 import { updateReportAction } from "@/server/actions/reports";
 
 import { useAdminForm } from "./use-admin-form";
 
 /** Bearbeitungsstand einer Meldung ändern, optional mit interner Notiz. */
-export function ReportActions({ reportId, actions }: { reportId: string; actions: ReportAction[] }) {
+export function ReportActions({ reportId, actions, notifyReporter, hasGuestReceipt }: {
+  reportId: string; actions: ReportAction[]; notifyReporter: boolean; hasGuestReceipt: boolean;
+}) {
   const { t, formAction, onSubmit, pending, formError, fieldError } = useAdminForm(updateReportAction);
   if (actions.length === 0) return null;
 
@@ -26,6 +29,17 @@ export function ReportActions({ reportId, actions }: { reportId: string; actions
         maxLength={ADMIN_LIMITS.reportNote}
         error={fieldError("note")}
       />
+      {(notifyReporter || hasGuestReceipt) && actions.includes("dismiss") ? (
+        <TextAreaField
+          id={`report-dismissal-reason-${reportId}`}
+          name="dismissalReason"
+          label={t("reports.dismissalReason")}
+          hint={t(notifyReporter ? "reports.dismissalReasonHint" : "reports.dismissalReasonReceiptHint")}
+          rows={2}
+          maxLength={PROJECT_LIMITS.moderationNote}
+          error={fieldError("dismissalReason")}
+        />
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {actions.map((action, index) => (
           <PendingButton

@@ -20,7 +20,14 @@ test.beforeEach(async ({ context }) => {
 test("Creator-Ablauf: Profil, Projekt, Bilder, Version, Einreichung, Freigabe", async ({ page, browser }) => {
   const user = uniqueUser("e2e-creator");
   await registerAndVerify(page, user);
-  await becomeCreator(page, "E2E Werkstatt");
+  await page.goto("/de/dashboard/projects");
+  await page.getByLabel("Öffentlicher Name").fill("E2E Werkstatt");
+  const bio = page.getByRole("group", { name: "Über dich" });
+  await bio.getByRole("textbox").fill("## Werkstatt\nWir bauen **Busse**.");
+  await bio.getByRole("button", { name: "Vorschau" }).click();
+  await expect(bio.locator("strong")).toHaveText("Busse");
+  await page.getByRole("button", { name: "Creator-Profil anlegen" }).click();
+  await expect(page.getByRole("heading", { name: "Noch keine Projekte" })).toBeVisible();
 
   const title = `E2E Testbus ${Date.now().toString(36)}`;
   const project = await createSubmittableProject(page, title);
@@ -65,6 +72,10 @@ test("Creator-Ablauf: Profil, Projekt, Bilder, Version, Einreichung, Freigabe", 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   await expect(page.locator('img[src^="/media/"]').first()).toBeVisible();
   await expect(page.getByRole("link", { name: /Externe Downloadseite öffnen/ })).toHaveAttribute("href", /^\/go\//);
+
+  await page.goto(`/de/creators/${user.username}`);
+  await expect(page.getByRole("heading", { name: "Werkstatt", level: 2 })).toBeVisible();
+  await expect(page.locator("main header strong")).toHaveText("Busse");
 
   await page.goto("/de/dashboard/projects");
   await expect(page.locator("li", { hasText: title }).getByText("Veröffentlicht")).toBeVisible();

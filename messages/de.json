@@ -83,6 +83,7 @@
     "pricePaid": "Payware",
     "sortLabel": "Sortierung",
     "sortNewest": "Neueste",
+    "sortRelevance": "Relevanz",
     "sortUpdated": "Zuletzt aktualisiert",
     "sortPopular": "Meiste Aufrufe",
     "apply": "Anwenden",
@@ -186,6 +187,8 @@
     "submit": "Meldung absenden",
     "submitting": "Wird gesendet …",
     "success": "Danke! Deine Meldung wurde gespeichert und wird geprüft.",
+    "receiptLink": "Privater Statuslink",
+    "receiptHint": "Speichere den Link. Dort siehst du die Entscheidung und kannst einer Verwerfung widersprechen.",
     "errorValidation": "Bitte wähle einen Grund und prüfe die Beschreibung.",
     "errorRateLimit": "Zu viele Meldungen in kurzer Zeit. Bitte versuche es später erneut.",
     "errorNotFound": "Dieses Projekt kann nicht mehr gemeldet werden.",
@@ -543,6 +546,9 @@
       "closedBy": "Abgeschlossen von {admin} am {date}",
       "viewProject": "Projekt ansehen",
       "note": "Interne Notiz (optional)",
+      "dismissalReason": "Begründung für die meldende Person",
+      "dismissalReasonHint": "Beim Verwerfen erforderlich. Wird mit dem Widerspruchslink per E-Mail verschickt.",
+      "dismissalReasonReceiptHint": "Beim Verwerfen erforderlich. Die meldende Person sieht die Begründung über ihren privaten Statuslink.",
       "noteHint": "Nur für Admins sichtbar. Ein leeres Feld lässt eine vorhandene Notiz unverändert.",
       "actions": {
         "start": "In Bearbeitung nehmen",
@@ -640,7 +646,7 @@
     },
     "appeals": {
       "title": "Widersprüche",
-      "description": "Widersprüche von Creatorn gegen ausgeblendete oder zurückgewiesene Projekte prüfen und entscheiden.",
+      "description": "Widersprüche zu Projekten, Kontosperren und verworfenen Meldungen prüfen und entscheiden.",
       "filterLabel": "Nach Stand filtern",
       "status": {
         "OPEN": "Offen",
@@ -649,19 +655,25 @@
       },
       "empty": "Keine Widersprüche in diesem Stand.",
       "appealedBy": "Widerspruch von @{username} am {date}",
+      "guestAppealedOn": "Widerspruch eines Gasts am {date}",
       "decidedOn": "Entscheidung vom {date}",
       "reason": "Begründung der Entscheidung",
       "message": "Widerspruch",
       "resolutionNote": "Begründung zum Widerspruch",
       "resolvedBy": "Entschieden von {admin} am {date}",
       "viewProject": "Projekt ansehen",
-      "note": "Begründung (geht per E-Mail an den Creator)",
+      "note": "Begründung (geht per E-Mail an die betroffene Person)",
+      "noteHintBan": "Bei Stattgabe wird diese Kontosperre aufgehoben, sofern sie noch aktiv ist. Projektstatus werden einzeln geprüft.",
+      "noteHintReport": "Bei Stattgabe wird die Meldung erneut geöffnet, sofern sie noch aufgrund dieser Entscheidung verworfen ist.",
       "noteHint": "Bei „Stattgeben“ wird das Projekt wieder veröffentlicht, sofern es noch ausgeblendet bzw. zurückgewiesen ist.",
       "grant": "Stattgeben",
       "deny": "Zurückweisen"
     },
     "links": {
       "title": "Downloadlinks ({count})",
+      "empty": "Dieses Projekt hat noch keine Downloadlinks.",
+      "checkWarning": "Downloadlinks prüfen",
+      "checkMissing": "Zweimal nicht gefunden (404 oder 410)",
       "status": {
         "UNCHECKED": "Ungeprüft",
         "OK": "In Ordnung",
@@ -941,6 +953,10 @@
     "submittedAt": "Eingereicht am {date}",
     "by": "von @{username}",
     "preview": "Vorschau",
+    "moderateLinks": "Downloadlinks moderieren",
+    "showLinksToReview": "Nur Projekte mit auffälligen Links",
+    "showAllPublished": "Alle veröffentlichten Projekte anzeigen",
+    "noLinksToReview": "Keine auffälligen Downloadlinks zur Prüfung.",
     "approve": "Freigeben",
     "reject": "Zurückweisen",
     "rejectNote": "Begründung für den Creator",
@@ -1001,6 +1017,22 @@
         "subject": "Widerspruch abgelehnt: {title} – OMSI Mod Hub",
         "body": "Hallo {name},\n\ndein Widerspruch zu deinem Projekt „{title}“ wurde geprüft. Die Entscheidung bleibt bestehen.\n\nBegründung der Moderation:\n\n{note}\n\nUnabhängig davon kannst du dich an eine zertifizierte außergerichtliche Streitbeilegungsstelle wenden oder den Rechtsweg beschreiten.\n\n{url}"
       }
+    },
+    "reportDismissed": {
+      "subject": "Deine Meldung wurde verworfen – OMSI Mod Hub",
+      "body": "Hallo {name},\n\ndie Moderation hat deine Meldung ({reportId}) geprüft und verworfen.\n\nBegründung\n\n{reason}"
+    },
+    "otherAppealResult": {
+      "granted": {
+        "subject": "Widerspruch stattgegeben – OMSI Mod Hub",
+        "body": "Hallo {name},\n\ndie Moderation hat deinem Widerspruch stattgegeben.{status}\n\nBegründung\n\n{note}"
+      },
+      "denied": {
+        "subject": "Widerspruch zurückgewiesen – OMSI Mod Hub",
+        "body": "Hallo {name},\n\ndie Moderation hat deinen Widerspruch zurückgewiesen.\n\nBegründung\n\n{note}"
+      },
+      "unbanned": " Deine Kontosperre wurde aufgehoben.",
+      "reopened": " Deine Meldung wurde für eine erneute Prüfung geöffnet."
     },
     "link": {
       "blocked": {
@@ -1087,13 +1119,21 @@
   },
   "Appeal": {
     "title": "Widerspruch einlegen",
-    "description": "Hier kannst du einer Moderationsentscheidung zu deinem Projekt widersprechen.",
+    "description": "Hier kannst du einer Moderationsentscheidung widersprechen.",
     "invalidLink": "Dieser Link ist ungültig. Nutze bitte den Link aus der E-Mail zur Entscheidung.",
     "kind": {
       "PROJECT_HIDE": "Projekt ausgeblendet",
-      "PROJECT_REJECT": "Projekt nicht freigegeben"
+      "PROJECT_REJECT": "Projekt nicht freigegeben",
+      "ACCOUNT_BAN": "Konto gesperrt",
+      "REPORT_DISMISS": "Meldung verworfen"
     },
     "project": "Projekt",
+    "account": "Konto",
+    "reportReference": "Meldungsnummer",
+    "reportStatus": "Bearbeitungsstand",
+    "receiptStatus": { "OPEN": "Offen", "IN_REVIEW": "In Bearbeitung", "RESOLVED": "Erledigt", "DISMISSED": "Verworfen" },
+    "guestReceived": "Dein Widerspruch ist eingegangen. Das Ergebnis findest du über deinen privaten Statuslink.",
+    "guestOpen": "Dein Widerspruch vom {date} wird geprüft. Das Ergebnis erscheint hier.",
     "decision": "Entscheidung",
     "decidedAt": "Datum",
     "reason": "Begründung der Moderation",

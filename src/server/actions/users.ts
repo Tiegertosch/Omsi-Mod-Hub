@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { fieldErrorsFrom } from "@/lib/form-state";
 import { banExpiresAt, canBanUser, type BanDuration } from "@/lib/moderation";
 import { adminActor, adminFail, adminIdSchema, type AdminState } from "@/server/admin-action";
+import { newAppealToken } from "@/server/appeals";
 import { banEmail } from "@/server/emails";
 import { sendMailInBackground } from "@/server/mail";
 import { creatorChanged, projectsChanged } from "@/server/public-cache";
@@ -31,16 +32,21 @@ export async function banUserAction(_prev: AdminState, formData: FormData): Prom
 
   const target = await db.user.findUnique({
     where: { id: id.data },
-    select: { id: true, role: true, username: true, email: true, name: true, preferredLocale: true, isSample: true },
+    select: { id: true, role: true, username: true, email: true, emailVerified: true, name: true, preferredLocale: true, isSample: true },
   });
   if (!target) return adminFail("not_found");
   if (!canBanUser(actor.admin, target)) return adminFail("forbidden_target");
 
   const expires = banExpiresAt(duration);
+  const appeal = target.isSample || !target.emailVerified ? null : newAppealToken();
   const hiddenSlugs = await db.$transaction(async (tx) => {
+    const decision = appeal ? await tx.moderationDecision.create({
+      data: { kind: "ACCOUNT_BAN", accountId: target.id, reason, appealTokenHash: appeal.hash, appealUntil: appeal.until },
+      select: { id: true },
+    }) : null;
     await tx.user.update({
       where: { id: target.id },
-      data: { banned: true, banReason: reason, banExpires: expires },
+      data: { banned: true, banReason: reason, banExpires: expires, banDecisionId: decision?.id ?? null },
     });
     await tx.session.deleteMany({ where: { userId: target.id } });
     const projects = hideProjects
@@ -66,8 +72,8 @@ export async function banUserAction(_prev: AdminState, formData: FormData): Prom
   });
 
   // Beispielkonten haben keine echten Postfächer.
-  if (!target.isSample) {
-    sendMailInBackground(banEmail(target, { reason, expires, hiddenProjects: hiddenSlugs.length }));
+  if (appeal) {
+    sendMailInBackground(banEmail(target, { reason, expires, hiddenProjects: hiddenSlugs.length }, appeal));
   }
 
   // Gesperrte Creator verschwinden aus Verzeichnis und Profil.
@@ -84,16 +90,22 @@ export async function unbanUserAction(_prev: AdminState, formData: FormData): Pr
 
   const id = adminIdSchema.safeParse(formData.get("userId"));
   if (!id.success) return adminFail("not_found");
-  const target = await db.user.findUnique({ where: { id: id.data }, select: { id: true, banned: true, username: true } });
+  const target = await db.user.findUnique({ where: { id: id.data }, select: { id: true, banned: true, banDecisionId: true, username: true } });
   if (!target) return adminFail("not_found");
   if (!target.banned) return adminFail("invalid_transition");
 
-  await db.$transaction([
-    db.user.update({ where: { id: target.id }, data: { banned: false, banReason: null, banExpires: null } }),
-    db.auditLog.create({
+  const changed = await db.$transaction(async (tx) => {
+    const result = await tx.user.updateMany({
+      where: { id: target.id, banned: true, banDecisionId: target.banDecisionId },
+      data: { banned: false, banReason: null, banExpires: null, banDecisionId: null },
+    });
+    if (!result.count) return false;
+    await tx.auditLog.create({
       data: { actorId: actor.admin.id, action: "user.unban", entityType: "User", entityId: target.id },
-    }),
-  ]);
+    });
+    return true;
+  });
+  if (!changed) return adminFail("invalid_transition");
 
   creatorChanged(target.username);
   refresh();

@@ -44,15 +44,16 @@ Spieler finden Mods, sehen Voraussetzungen, Versionen und Kompatibilität und ge
 | Rollen `user` / `creator` / `admin`, serverseitig geprüft; Adminübersicht (Kennzahlen, Meldungen, neue Konten) | ✅ |
 | Creator werden (Creator-Profil), Projektliste, Editor in Tabs: Texte DE/EN mit Formatierung, Kategorie, Tags, Lizenz, Add-ons, Mitwirkende, Bilder, Downloads | ✅ |
 | Titelbild und Screenshots: sicherer Upload (Signaturprüfung, ≤ 5 MB, Neukodierung zu WebP ohne Metadaten); auf der Projektseite gemeinsam in einem Karussell (Wischen, Pfeile, Vorschaubilder), Vorschaukarten zeigen nur das Titelbild | ✅ |
-| Versionen mit Changelog und mehreren externen Downloadlinks | ✅ |
+| Versionen mit formatiertem Changelog und mehreren externen Downloadlinks | ✅ |
 | Status: Entwurf → Einreichen → Freigabe/Zurückweisung (mit Begründung), Zurückziehen, Archivieren; Vorschau | ✅ |
 | Projekt löschen (in jedem Status, Bestätigung mit Code per E-Mail) | ✅ |
 | Admin: Freigabe-Warteschlange und Ausblenden/Wiedereinblenden veröffentlichter Projekte (mit Begründung) `/admin/projects` | ✅ |
 | Admin: Meldungen bearbeiten (offen → in Bearbeitung → erledigt/verworfen, interne Notiz) `/admin/reports` | ✅ |
 | Admin: Konten suchen und befristet/unbefristet sperren (beendet Sitzungen, optional Projekte ausblenden, E-Mail mit Grund und Dauer) `/admin/users` | ✅ |
-| Widerspruch gegen ausgeblendete oder zurückgewiesene Projekte: geheimer Link in der Entscheidungs-Mail (6 Monate gültig, ohne Login), Entscheidung mit Begründung unter `/admin/appeals`, beim Stattgeben automatisch wieder veröffentlicht | ✅ |
+| Widerspruch gegen ausgeblendete oder zurückgewiesene Projekte, Kontosperren und verworfene Meldungen. Sechs Monate ab Entscheidung. Zugang per Mail oder privatem Gast-Statuslink, Bearbeitung unter `/admin/appeals` | ✅ |
 | Admin: Kategorien und Tags anlegen, bearbeiten, löschen `/admin/categories`, `/admin/tags`; Projekte einer anderen Kategorie zuordnen; Protokoll mit Filter nach Bereich und Aktion, seitenweise `/admin/audit` | ✅ |
-| Admin: Downloadlinks aus einer Meldung heraus als defekt markieren, sperren (mit Begründung, E-Mail an den Creator) oder freigeben; gesperrte Links verschwinden öffentlich, `/go` liefert 404, die Sperre bleibt auch bei einer URL-Änderung durch den Creator | ✅ |
+| Admin: Downloadlinks direkt am Projekt oder aus einer Meldung heraus als defekt markieren, sperren (mit Begründung, E-Mail an den Creator) oder freigeben; gesperrte Links verschwinden öffentlich, `/go` liefert 404, die Sperre bleibt auch bei einer URL-Änderung durch den Creator | ✅ |
+| Automatische Downloadlink-Prüfung: Bei zwei bestätigten 404/410-Antworten erscheint ein Hinweis für die Moderation | ✅ |
 | E-Mail an Creator bei Freigabe, Zurückweisung, Ausblenden, Wiedereinblenden und nach der Entscheidung über einen Widerspruch | ✅ |
 | E-Mails als gestaltetes HTML im Stil der Website (dunkle Kopfzeile, Button für den Hauptlink) mit Klartext-Fassung | ✅ |
 | Mail-Warteschlange: Versand im Hintergrund mit Wiederholung bei SMTP-Fehlern, Codes vor Benachrichtigungen, Inhalt nach dem Versand gelöscht, eigener Health-Check `/api/health/mail` | ✅ |
@@ -115,7 +116,9 @@ pnpm 12 führt Build-Skripte von Abhängigkeiten nur nach Freigabe aus. Die ben�
 | `MAIL_SEND_INTERVAL_MS` | nein | Pause zwischen zwei SMTP-Sendungen in Millisekunden (Standard 2000), schont die Limits des Mailanbieters. |
 | `MAIL_HOURLY_LIMIT` | empfohlen bei `smtp` | Höchstzahl der SMTP-Sendeversuche pro Stunde (Limit des Mailanbieters, z. B. `90` bei 100/Stunde). Benachrichtigungen nutzen höchstens 80 %, der Rest bleibt für Codes und Kontomails; darüber warten Mails auf die nächste Stunde. Ohne Angabe kein Limit. |
 | `PROJECT_REVIEW_REQUIRED` | nein | `true` (Standard): Einreichungen brauchen eine Admin-Freigabe. `false`: Einreichen veröffentlicht direkt. |
+| `LINK_CHECK_ENABLED` | nein | Automatische Downloadlink-Prüfung. In Produktion standardmäßig an, lokal mit `true` aktivierbar. |
 | `UPLOAD_DIR` | nein | Ablage hochgeladener Bilder, Standard `./storage/uploads` (nicht in `public/`, Auslieferung über `/media/…`). |
+| `MEDIA_STORAGE` | nein | `local` (Standard) oder `s3` für einen privaten S3-kompatiblen Bucket. Einrichtung und Bildkopie stehen in [DEPLOYMENT.md](docs/DEPLOYMENT.md). |
 
 Vorlage: [.env.example](.env.example). Echte Zugangsdaten gehören nie ins Repository.
 
@@ -153,6 +156,17 @@ Vorlage: [.env.example](.env.example). Echte Zugangsdaten gehören nie ins Repos
 **Backups:** `pg_dump --format=custom "postgresql://…"`; auf dem Server übernimmt das `deploy/backup.sh` (siehe docs/DEPLOYMENT.md).
 
 ## Entwicklung, Tests und Build
+
+Für Tests mit einer frischen lokalen PostgreSQL-Instanz und Beispieldaten:
+
+```powershell
+node scripts/test-local.mjs
+node scripts/test-local.mjs --e2e tests/e2e/admin.spec.ts --grep "ohne Meldung"
+```
+
+Der erste Befehl erzeugt die Next.js-Routentypen, prüft TypeScript und ESLint und startet die Unit- und Integrationstests. Der zweite baut zusätzlich für Playwright. Ohne Dateifilter führt `--e2e` alle Browser-Tests aus. Der Testbuild nutzt Webpack und Systemschriften, damit er keine Google Fonts laden muss. Er liegt unter `.test-env/next`.
+
+Die Testumgebung verwendet eine temporäre Datenbank mit eigenen Zugangsdaten sowie getrennte Upload- und Mail-Verzeichnisse. PostgreSQL bindet nur an die lokale Loopback-Adresse und wird nach dem Lauf beendet. E-Mails werden als Dateien abgelegt. Der S3-Integrationstest verwendet einen lokalen HTTP-Testserver. Voraussetzung sind Node.js, die installierten Projektabhängigkeiten und PostgreSQL-Programme (`initdb`, `pg_ctl`). Unter Windows ist `C:\Program Files\PostgreSQL\18\bin` der Standard. Einen anderen Pfad kannst du mit `OMSI_TEST_POSTGRES_BIN` angeben. Browser-Tests brauchen zusätzlich Chromium für Playwright.
 
 | Befehl | Zweck |
 | --- | --- |
@@ -223,9 +237,9 @@ tests/
 
 ## Bekannte Einschränkungen
 
-- **Moderation:** Admin-Rechte werden bewusst nur per CLI vergeben und entzogen; Admins können nicht gesperrt werden. Eine Sperre blendet Projekte nur auf Wunsch aus, und das Aufheben der Sperre blendet sie nicht automatisch wieder ein. Kategorien sind einstufig verwaltbar (keine Oberkategorie wählbar); Kürzel von Kategorien und Tags sind nach dem Anlegen fest. Gesperrte Nutzer sehen beim Login nur „Konto gesperrt“; Grund und Dauer stehen in der E-Mail zur Sperre. Gegen Sperren und verworfene Meldungen gibt es keinen Widerspruch über die Seite, nur gegen ausgeblendete oder zurückgewiesene Projekte. Link-Moderation gibt es nur in der Meldungsliste, nicht für beliebige Projekte.
+- **Moderation:** Admin-Rechte werden per CLI vergeben und entzogen. Admins können nicht gesperrt werden. Bei einer Kontosperre kann die Moderation Projekte mit ausblenden. Eine Freigabe prüft die Moderation separat. Grund, Dauer und Widerspruchslink stehen in der Sperrmail an das bestätigte Konto. Kategorien sind einstufig verwaltbar. Kürzel von Kategorien und Tags sind nach dem Anlegen fest.
 - **Benachrichtigungen** werden ohne Warteschlange im Hintergrund versendet; schlägt der Versand fehl, wird das nur protokolliert (kein erneuter Versuch). An Beispielkonten wird nichts gesendet.
-- **Bildspeicher lokal:** Uploads liegen im Dateisystem (`UPLOAD_DIR`). Für mehrere Server-Instanzen oder Serverless-Hosting ist ein Objektspeicher (z. B. S3) nötig; die Schnittstelle ist in `src/server/storage.ts` gekapselt. Backups müssen dieses Verzeichnis einschließen.
+- **Bildspeicher:** Standardmäßig liegen Uploads im Dateisystem (`UPLOAD_DIR`). Alternativ unterstützt die App einen privaten S3-kompatiblen Bucket. Die Backup-Konfiguration muss zum aktiven Speicher passen.
 - **Reihenfolge von Screenshots** lässt sich noch nicht ändern (Upload-Reihenfolge); Bildbeschreibungen nur beim Hochladen.
 - **Mail-Warteschlange:** Der Versandlauf läuft im Serverprozess (eine Instanz; bei mehreren Instanzen verhindert die Reservierung doppelten Versand). Ein Fehlschlag ist erst nach dem nächsten Versuch sichtbar; Codes, deren Gültigkeit abläuft, werden nicht mehr verschickt.
 - **SMTP-Versand:** Die E2E-Tests nutzen `MAIL_TRANSPORT=file`. Den SMTP-Zugang prüft `pnpm mail:test <adresse>` (auf der Beta mit einem echten SMTP-Anbieter im Einsatz).
@@ -233,7 +247,7 @@ tests/
 - **Benutzernamen** sind nach der Registrierung unveränderlich (Teil der Profil-URL). Admins können ihr Konto nicht selbst löschen; die Rolle wird zuvor per CLI entzogen. Beim Löschen eines Kontos entstehen Protokolleinträge `user.self_delete` ohne Akteur; das E2E-Aufräumskript (`scripts/cleanup-e2e.ts`) entfernt sie bewusst nicht, weil sie sich nicht von echten unterscheiden lassen.
 - **Zwischenspeicherung:** Öffentliche Daten sind gecacht (Details in ARCHITECTURE.md). Listen und Katalog zeigen nach einer Änderung für eine Anfrage noch den alten Stand; Aufrufzähler sind bis zu einige Minuten alt. Änderungen direkt in der Datenbank (Seed, Prisma Studio, CLI) erscheinen erst nach Ablauf der Cache-Dauer oder nach einem Neustart. Der Cache liegt im Arbeitsspeicher – für mehrere Server-Instanzen ist ein gemeinsamer Cache-Handler nötig. `pnpm build` braucht Zugriff auf die Datenbank.
 - **404-Prüfung im Proxy:** Für Projekt-, Kategorie-, Creator- und Rechtsseiten fragt der Proxy pro Aufruf (auch für Prefetches) die Datenbank über eindeutige Indizes ab. Bei sehr viel Verkehr wäre ein kurzer Zwischenspeicher dafür sinnvoll.
-- **Suche:** Teilstring-Suche über eine normalisierte Suchspalte – ausreichend für das MVP, aber ohne Relevanz-Ranking und bei vielen Tausend Projekten langsam. Geplant: PostgreSQL-Volltextsuche bzw. `pg_trgm`.
+- **Suche:** Teilwortsuche über eine normalisierte Spalte mit PostgreSQL-Trigrammindex (`pg_trgm`). Bei einer Suchanfrage steht standardmäßig Relevanz im Vordergrund. Exakte Titel und anschließend weitere Titeltreffer haben Vorrang. Datum, Aktualisierung und Beliebtheit sind als Sortierung wählbar.
 - **Linkaufrufe** werden ohne Bot-Erkennung über die User-Agent-Heuristik hinaus gezählt und sind daher eine Näherung.
 - **Sprachumschaltung:** Bis die Seite im Browser geladen ist (Hydration), führt der Sprachlink zur Startseite der anderen Sprache; danach auf dieselbe Seite samt Suchparametern. Der statische Seitenrahmen kennt den aktuellen Pfad nicht.
 - **Nur Dark Mode**; ein helles Theme ist nicht geplant, solange es keinen Bedarf gibt.
@@ -243,10 +257,7 @@ tests/
 
 ## Nächste Schritte
 
-1. **Moderation ausbauen:** Widerspruch gegen Sperren und verworfene Meldungen (rechtlich klären), Link-Moderation auch außerhalb von Meldungen.
-2. **Objektspeicher** für Uploads (S3-kompatibel) statt lokalem Dateisystem.
-3. **Linkprüfung** im Hintergrund mit DNS-basiertem SSRF-Schutz.
-4. **Suche und Skalierung:** PostgreSQL-Volltextsuche bzw. `pg_trgm`, verwaltete Datenbank mit Point-in-Time-Recovery, gemeinsamer Cache-Handler bei mehreren Instanzen.
+1. **Skalierung:** Verwaltete Datenbank mit Point-in-Time-Recovery, gemeinsamer Cache-Handler bei mehreren Instanzen.
 
 ## Mitmachen
 

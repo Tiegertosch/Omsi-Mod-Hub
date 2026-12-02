@@ -1,5 +1,3 @@
-import { execSync } from "node:child_process";
-
 import { expect, test } from "@playwright/test";
 
 import {
@@ -10,6 +8,7 @@ import {
   randomIp,
   register,
   registerAndVerify,
+  runTestScript,
   uniqueUser,
   waitForMail,
   waitForMailCode,
@@ -123,7 +122,7 @@ test("Admin-Rolle per CLI: Adminbereich wird sichtbar", async ({ page }) => {
   const user = uniqueUser("e2e-admin");
   await registerAndVerify(page, user);
 
-  execSync(`pnpm user:set-role ${user.email} admin`, { stdio: "pipe" });
+  runTestScript("scripts/set-role.ts", user.email, "admin");
   // Admin-Rechte gelten erst mit Zwei-Faktor-Anmeldung (eigener Test in two-factor.spec.ts).
   await enableTwoFactor(page, user.password);
 

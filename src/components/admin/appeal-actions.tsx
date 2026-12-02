@@ -2,13 +2,14 @@
 
 import { FormAlert, TextAreaField } from "@/components/ui/form";
 import { PendingButton } from "@/components/ui/pending-button";
+import type { ModerationDecisionKind } from "@/generated/prisma/enums";
 import { APPEAL_DECISIONS, APPEAL_NOTE_MAX } from "@/lib/appeals";
 import { resolveAppealAction } from "@/server/actions/appeals";
 
 import { useAdminForm } from "./use-admin-form";
 
 /** Über einen offenen Widerspruch entscheiden; die Begründung geht an den Creator. */
-export function AppealActions({ decisionId }: { decisionId: string }) {
+export function AppealActions({ decisionId, kind }: { decisionId: string; kind: ModerationDecisionKind }) {
   const { t, formAction, onSubmit, pending, formError, fieldError } = useAdminForm(resolveAppealAction);
 
   return (
@@ -19,7 +20,7 @@ export function AppealActions({ decisionId }: { decisionId: string }) {
         id={`appeal-note-${decisionId}`}
         name="note"
         label={t("appeals.note")}
-        hint={t("appeals.noteHint")}
+        hint={t(kind === "ACCOUNT_BAN" ? "appeals.noteHintBan" : kind === "REPORT_DISMISS" ? "appeals.noteHintReport" : "appeals.noteHint")}
         rows={3}
         required
         maxLength={APPEAL_NOTE_MAX}

@@ -1,4 +1,4 @@
-import { ExternalLink, Eye } from "lucide-react";
+import { ExternalLink, Eye, Link2 } from "lucide-react";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
@@ -30,16 +30,18 @@ export async function generateMetadata(): Promise<Metadata> {
 async function ReviewContent({ searchParams }: Pick<Props, "searchParams">) {
   const locale = await rootLocale();
   await requireAdmin(locale, `/${locale}/admin/projects`);
-  const { status: rawStatus } = await searchParams;
+  const { status: rawStatus, links: linkFilter } = await searchParams;
   const status = STATUSES.find((s) => s === rawStatus) ?? "PENDING_REVIEW";
+  const linksToReview = status === "PUBLISHED" && linkFilter === "review";
 
-  const [projects, counts, rawCategories, t, statusT, common, format] = await Promise.all([
-    getReviewQueue(status, locale),
+  const [projects, counts, rawCategories, t, statusT, common, linksT, format] = await Promise.all([
+    getReviewQueue(status, locale, linksToReview),
     countProjectsByStatus(),
     getAdminCategories(),
     getTranslations("Review"),
     getTranslations("ProjectStatus"),
     getTranslations("Common"),
+    getTranslations("Admin.links"),
     getFormatter(),
   ]);
   const categories = rawCategories.map((c) => ({
@@ -64,8 +66,17 @@ async function ReviewContent({ searchParams }: Pick<Props, "searchParams">) {
         }))}
       />
 
+      {status === "PUBLISHED" ? (
+        <Link
+          href={{ pathname: "/admin/projects", query: { status, ...(linksToReview ? {} : { links: "review" }) } }}
+          className={buttonStyles({ variant: "secondary", size: "sm", className: "mb-4" })}
+        >
+          {t(linksToReview ? "showAllPublished" : "showLinksToReview")}
+        </Link>
+      ) : null}
+
       {projects.length === 0 ? (
-        <EmptyState title={t("empty")} />
+        <EmptyState title={t(linksToReview ? "noLinksToReview" : "empty")} />
       ) : (
         <ul className="space-y-4">
           {projects.map((project) => (
@@ -82,6 +93,9 @@ async function ReviewContent({ searchParams }: Pick<Props, "searchParams">) {
                   {project.isSample ? <Badge tone="warning">{common("sample")}</Badge> : null}
                   {project.openReports > 0 ? (
                     <Badge tone="danger">{t("openReports", { count: project.openReports })}</Badge>
+                  ) : null}
+                  {status === "PUBLISHED" && project.hasLinksToReview ? (
+                    <Badge tone="warning">{linksT("checkWarning")}</Badge>
                   ) : null}
                 </div>
                 <p className="mt-1 text-xs text-subtle">
@@ -103,6 +117,10 @@ async function ReviewContent({ searchParams }: Pick<Props, "searchParams">) {
                   >
                     <Eye aria-hidden className="size-4" />
                     {t("preview")}
+                  </Link>
+                  <Link href={`/admin/projects/${project.id}`} className={buttonStyles({ variant: "ghost", size: "sm" })}>
+                    <Link2 aria-hidden className="size-4" />
+                    {t("moderateLinks")}
                   </Link>
                   {project.status === "PUBLISHED" ? (
                     <Link href={`/mods/${project.slug}`} className={buttonStyles({ variant: "ghost", size: "sm" })}>

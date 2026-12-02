@@ -1,5 +1,3 @@
-import { execSync } from "node:child_process";
-
 import { expect, test, type Page } from "@playwright/test";
 
 import {
@@ -9,6 +7,7 @@ import {
   login,
   randomIp,
   registerAndVerify,
+  runTestScript,
   totp,
   uniqueUser,
   waitForMail,
@@ -28,12 +27,8 @@ function wrongCode(secret: string) {
   }
 }
 
-/** App-Code in die Ziffernfelder, Backup-Code ins Textfeld – je nach angezeigtem Modus. */
-async function submitSecondFactor(page: Page, code: string) {
-  // Erst die Code-Seite abwarten; isVisible() unten wartet nicht.
-  await expect(page.getByRole("heading", { name: "Zweiter Faktor" })).toBeVisible();
-  const digits = page.getByRole("group", { name: "Code aus der App" });
-  if (await digits.isVisible()) await fillDigits(page, "Code aus der App", code);
+async function submitSecondFactor(page: Page, code: string, method: "app" | "backup" = "app") {
+  if (method === "app") await fillDigits(page, "Code aus der App", code);
   else await page.getByLabel("Backup-Code").fill(code);
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
 }
@@ -73,8 +68,7 @@ test("2FA einrichten, Anmeldung mit App- und Backup-Code, Abschalten", async ({ 
     await login(page, user.username, user.password);
     await expect(page).toHaveURL(/\/de\/login\/two-factor$/);
     await page.getByRole("link", { name: /Backup-Code verwenden/ }).click();
-    await expect(page.getByLabel("Backup-Code")).toBeVisible();
-    await submitSecondFactor(page, backupCodes[index]);
+    await submitSecondFactor(page, backupCodes[index], "backup");
     if (expectOk) await expect(page).toHaveURL(/\/de\/dashboard$/);
     else await expect(page.getByRole("alert").filter({ hasText: "Der Code ist falsch" })).toBeVisible();
   }
@@ -124,14 +118,13 @@ test("Neue Backup-Codes ersetzen die alten; Notfall-Skript schaltet 2FA ab", asy
     await page.context().clearCookies();
     await login(page, user.email, user.password);
     await page.getByRole("link", { name: /Backup-Code verwenden/ }).click();
-    await expect(page.getByLabel("Backup-Code")).toBeVisible();
-    await submitSecondFactor(page, code);
+    await submitSecondFactor(page, code, "backup");
     if (expectOk) await expect(page).toHaveURL(/\/de\/dashboard$/);
     else await expect(page.getByRole("alert").filter({ hasText: "Der Code ist falsch" })).toBeVisible();
   }
 
   // Notfall: App und Codes verloren → CLI schaltet ab und meldet alle Geräte ab.
-  execSync(`pnpm user:disable-2fa ${user.email}`, { stdio: "pipe" });
+  runTestScript("scripts/disable-two-factor.ts", user.email);
   await page.goto("/de/dashboard");
   await expect(page).toHaveURL(/\/de\/login\?next=/);
   await login(page, user.email, user.password);
@@ -158,7 +151,7 @@ test("Einrichten meldet andere Geräte ab", async ({ page, browser }) => {
 test("Admins ohne 2FA landen bei der Einrichtung, danach ist der Adminbereich offen", async ({ page }) => {
   const user = uniqueUser("e2e-admin");
   await registerAndVerify(page, user);
-  execSync(`pnpm user:set-role ${user.email} admin`, { stdio: "pipe" });
+  runTestScript("scripts/set-role.ts", user.email, "admin");
 
   await page.goto("/de/admin");
   await expect(page).toHaveURL(/\/de\/dashboard\/settings\/security\?twoFactor=required/);

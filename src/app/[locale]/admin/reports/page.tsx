@@ -126,7 +126,12 @@ async function ReportsContent({ searchParams }: Pick<Props, "searchParams">) {
                 </div>
               </div>
               <div className="space-y-4">
-                <ReportActions reportId={report.id} actions={availableReportActions(report.status)} />
+                <ReportActions
+                  reportId={report.id}
+                  actions={availableReportActions(report.status)}
+                  notifyReporter={!!report.reporter?.emailVerified && !report.reporter.isSample}
+                  hasGuestReceipt={report.hasGuestReceipt}
+                />
                 {report.project.status === "PUBLISHED" || report.project.status === "HIDDEN" ? (
                   <ProjectModeration projectId={report.project.id} status={report.project.status} instanceId={report.id} />
                 ) : null}

@@ -36,8 +36,10 @@ async function addVersion(page: Page, projectId: string, version: string, change
   const form = page.locator("details", { hasText: "Neue Version" });
   await form.locator("summary").click();
   await form.getByLabel("Versionsnummer").fill(version);
-  await form.getByLabel("Änderungen (Changelog)").fill(changelog);
+  await form.getByRole("textbox", { name: "Änderungen (Changelog)" }).fill(changelog);
   await form.getByLabel("URL").fill(`https://example.com/e2e-${version}`);
+  await form.getByRole("button", { name: "Vorschau", exact: true }).click();
+  await expect(form.getByRole("button", { name: "Vorschau", exact: true })).toHaveAttribute("aria-pressed", "true");
   await form.getByRole("button", { name: "Version anlegen" }).click();
   await expect(page.locator("summary", { hasText: version })).toBeVisible();
 }
@@ -72,10 +74,16 @@ test("Merkliste: merken, Mail bei neuer Version, abbestellen, wieder einschalten
 
   // Neue Version → Mail an das Konto mit Changelog und Abmeldelink.
   const since = Date.now();
-  await addVersion(page, project.id, "1.1.0", "Neue Haltestellen <b>fett</b>");
+  await addVersion(page, project.id, "1.1.0", "## Neuerungen\n- **Neue Haltestellen** <b>fett</b>");
+  await fan.goto(`/de/mods/${project.slug}`);
+  const changelog = fan.locator("section[aria-labelledby=changelog]");
+  await expect(changelog.getByRole("heading", { level: 4, name: "Neuerungen" })).toBeVisible();
+  await expect(changelog.locator("ul li strong")).toHaveText("Neue Haltestellen");
+  await expect(changelog.getByText("<b>fett</b>")).toBeVisible();
   const mail = await waitForMail(fanUser.email, /^Neue Version: .* 1\.1\.0$/, since);
   expect(mail.subject).toContain(title);
   expect(mail.text).toContain("Neue Haltestellen <b>fett</b>");
+  expect(mail.text).not.toContain("**Neue Haltestellen**");
   // Im HTML escaped, nie als Markup.
   expect(mail.html).toContain("Neue Haltestellen &lt;b&gt;fett&lt;/b&gt;");
   expect(mail.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");

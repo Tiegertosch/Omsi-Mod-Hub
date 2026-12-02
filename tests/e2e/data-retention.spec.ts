@@ -1,11 +1,8 @@
-import { execSync } from "node:child_process";
-
 import { expect, test } from "@playwright/test";
 
-import { becomeCreator, login, randomIp, register, registerAndVerify, uniqueUser } from "./helpers";
+import { becomeCreator, login, randomIp, register, registerAndVerify, runTestScript, uniqueUser } from "./helpers";
 
-const fixtures = (args: string) =>
-  execSync(`pnpm exec tsx tests/e2e/support/retention-fixtures.ts ${args}`, { encoding: "utf8" }).trim();
+const fixtures = (...args: string[]) => runTestScript("tests/e2e/support/retention-fixtures.ts", ...args);
 
 test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
@@ -25,10 +22,10 @@ test("Löschfristen: nie bestätigte Konten verschwinden nach 7 Tagen, jüngere 
     await register(await context.newPage(), user);
     await context.close();
   }
-  execSync(`pnpm exec tsx tests/e2e/support/age-account.ts ${old.email} 8`, { stdio: "pipe" });
+  runTestScript("tests/e2e/support/age-account.ts", old.email, "8");
 
   // Nur Testkonten anfassen – lokale Konten der Entwicklung bleiben unberührt.
-  const output = execSync("pnpm data:cleanup --only-domain=e2e.example.com", { encoding: "utf8" });
+  const output = runTestScript("scripts/cleanup-data.ts", "--only-domain=e2e.example.com");
   expect(output).toMatch(/Aufgeräumt: .*[1-9]\d* unbestätigte Konten/);
 
   // Das alte Konto existiert nicht mehr: Anmeldung schlägt als „falsche Zugangsdaten“ fehl.
@@ -63,18 +60,18 @@ test("Löschfristen: abgeschlossene Meldungen nach 6 Monaten, Protokoll nach 12 
     await expect(page.getByRole("status")).toContainText("Danke!");
   }
   // Eine vor 7 Monaten, eine vor 1 Monat abgeschlossen
-  expect(fixtures(`close-report ${oldReport} 7`)).toBe("1");
-  expect(fixtures(`close-report ${recentReport} 1`)).toBe("1");
+  expect(fixtures("close-report", oldReport, "7")).toBe("1");
+  expect(fixtures("close-report", recentReport, "1")).toBe("1");
 
   // Protokolleintrag: „Creator werden“ erzeugt einen; dieser wird 13 Monate alt.
   const user = uniqueUser("e2e-creator");
   await registerAndVerify(page, user);
   await becomeCreator(page, "E2E Fristen");
-  expect(Number(fixtures(`age-audit ${user.email} 13`))).toBeGreaterThan(0);
+  expect(Number(fixtures("age-audit", user.email, "13"))).toBeGreaterThan(0);
 
-  execSync("pnpm data:cleanup --only-domain=e2e.example.com", { encoding: "utf8" });
+  runTestScript("scripts/cleanup-data.ts", "--only-domain=e2e.example.com");
 
-  expect(fixtures(`count-reports ${oldReport}`)).toBe("0");
-  expect(fixtures(`count-reports ${recentReport}`)).toBe("1");
-  expect(fixtures(`count-audit ${user.email}`)).toBe("0");
+  expect(fixtures("count-reports", oldReport)).toBe("0");
+  expect(fixtures("count-reports", recentReport)).toBe("1");
+  expect(fixtures("count-audit", user.email)).toBe("0");
 });

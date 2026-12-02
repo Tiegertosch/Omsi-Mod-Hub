@@ -1,11 +1,10 @@
 /**
- * Normalisierung für die portable Volltextsuche.
+ * Normalisierung für die Teilwortsuche.
  *
  * Projekttexte werden beim Speichern in eine kleingeschriebene Suchspalte
  * (`ProjectTranslation.searchText`) übertragen. Suchanfragen werden identisch
- * normalisiert und per `contains` (LIKE) abgeglichen – unabhängig von
- * Groß-/Kleinschreibung und Umlauten. Für größere Datenmengen ist die
- * PostgreSQL-Volltextsuche (tsvector) bzw. ein pg_trgm-Index vorgesehen.
+ * normalisiert und per `contains` (LIKE) abgeglichen. Die Kleinschreibung
+ * berücksichtigt Umlaute. PostgreSQL kann dafür den pg_trgm-Index nutzen.
  */
 
 import { richTextToPlain } from "@/lib/rich-text";

@@ -66,14 +66,13 @@ async function AppealsContent({ searchParams }: Pick<Props, "searchParams">) {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="warning">{appealT(`kind.${appeal.kind}`)}</Badge>
-                  <h2 className="font-semibold text-fg">{appeal.project.title}</h2>
-                  <Badge tone={STATUS_TONES[appeal.project.status]}>{statusT(appeal.project.status)}</Badge>
+                  <h2 className="font-semibold text-fg">{appeal.project?.title ?? `@${appeal.username}`}</h2>
+                  {appeal.project ? <Badge tone={STATUS_TONES[appeal.project.status]}>{statusT(appeal.project.status)}</Badge> : null}
                 </div>
                 <p className="mt-1 text-xs text-subtle">
-                  {t("appeals.appealedBy", {
-                    username: appeal.project.creatorUsername,
-                    date: dateTime(appeal.appealedAt ?? appeal.createdAt),
-                  })}{" "}
+                  {appeal.username ? t("appeals.appealedBy", {
+                    username: appeal.username, date: dateTime(appeal.appealedAt ?? appeal.createdAt),
+                  }) : t("appeals.guestAppealedOn", { date: dateTime(appeal.appealedAt ?? appeal.createdAt) })}{" "}
                   · {t("appeals.decidedOn", { date: dateTime(appeal.createdAt) })}
                 </p>
                 <h3 className="mt-3 text-xs font-medium tracking-wide text-subtle uppercase">{t("appeals.reason")}</h3>
@@ -95,7 +94,7 @@ async function AppealsContent({ searchParams }: Pick<Props, "searchParams">) {
                     })}
                   </p>
                 ) : null}
-                <div className="mt-3 -ml-3 flex flex-wrap gap-1">
+                {appeal.project ? <div className="mt-3 -ml-3 flex flex-wrap gap-1">
                   <Link
                     href={`/dashboard/projects/${appeal.project.id}/preview`}
                     className={buttonStyles({ variant: "ghost", size: "sm" })}
@@ -103,9 +102,9 @@ async function AppealsContent({ searchParams }: Pick<Props, "searchParams">) {
                     <Eye aria-hidden className="size-4" />
                     {t("appeals.viewProject")}
                   </Link>
-                </div>
+                </div> : null}
               </div>
-              {status === "OPEN" ? <AppealActions decisionId={appeal.id} /> : null}
+              {status === "OPEN" ? <AppealActions decisionId={appeal.id} kind={appeal.kind} /> : null}
             </li>
           ))}
         </ul>

@@ -1,5 +1,3 @@
-import { execSync } from "node:child_process";
-
 import { expect, test } from "@playwright/test";
 
 import {
@@ -10,6 +8,7 @@ import {
   login,
   randomIp,
   registerAndVerify,
+  runTestScript,
   uniqueUser,
   waitForMail,
   waitForMailLink,
@@ -190,7 +189,7 @@ test("Konto löschen entfernt Konto, Creator-Profil und Projekte", async ({ page
 test("Admin-Konten können sich nicht selbst löschen", async ({ page }) => {
   const user = uniqueUser("e2e-admin");
   await registerAndVerify(page, user);
-  execSync(`pnpm user:set-role ${user.email} admin`, { stdio: "pipe" });
+  runTestScript("scripts/set-role.ts", user.email, "admin");
 
   await page.goto("/de/dashboard/settings/account");
   const section = page.getByRole("region", { name: "Konto löschen" });

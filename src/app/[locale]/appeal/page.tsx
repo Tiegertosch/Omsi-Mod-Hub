@@ -32,27 +32,40 @@ async function AppealContent({ searchParams }: Pick<Props, "searchParams">) {
   const [{ token }, t, format] = await Promise.all([searchParams, getTranslations("Appeal"), getFormatter()]);
   const decision = await getDecisionByAppealToken(token, locale);
   if (!decision) return <FormAlert tone="error">{t("invalidLink")}</FormAlert>;
+  if (decision.type === "receipt") {
+    return (
+      <dl className="space-y-4 rounded-lg border border-border bg-surface-2 p-4">
+        <Detail label={t("reportReference")}>{decision.id}</Detail>
+        <Detail label={t("reportStatus")}>{t(`receiptStatus.${decision.status}`)}</Detail>
+      </dl>
+    );
+  }
 
   const date = (value: Date) => format.dateTime(value, { dateStyle: "long" });
   const open = canAppeal(decision, new Date());
+  const guest = decision.receiptStatus !== undefined;
+  const dismissalActive = !guest || decision.receiptStatus === "DISMISSED";
 
   return (
     <div className="space-y-6">
       <dl className="grid gap-4 rounded-lg border border-border bg-surface-2 p-4 sm:grid-cols-2">
-        <Detail label={t("project")}>{decision.projectTitle}</Detail>
+        {decision.projectTitle ? <Detail label={t("project")}>{decision.projectTitle}</Detail> : null}
+        {decision.accountUsername ? <Detail label={t("account")}>@{decision.accountUsername}</Detail> : null}
+        {decision.reportId ? <Detail label={t("reportReference")}>{decision.reportId}</Detail> : null}
+        {decision.receiptStatus ? <Detail label={t("reportStatus")}>{t(`receiptStatus.${decision.receiptStatus}`)}</Detail> : null}
         <Detail label={t("decision")}>
           {t(`kind.${decision.kind}`)} · {date(decision.createdAt)}
         </Detail>
         <div className="sm:col-span-2">
           <Detail label={t("reason")}>{decision.reason}</Detail>
         </div>
-        {decision.appealStatus === "NONE" ? <Detail label={t("deadline")}>{date(decision.appealUntil)}</Detail> : null}
+        {decision.appealStatus === "NONE" && dismissalActive ? <Detail label={t("deadline")}>{date(decision.appealUntil)}</Detail> : null}
       </dl>
 
       {decision.appealStatus === "NONE" ? (
-        open ? (
+        !dismissalActive ? null : open ? (
           <NextIntlClientProvider messages={await getClientMessages(["Appeal"])}>
-            <AppealForm token={decision.token} />
+            <AppealForm token={decision.token} decisionId={decision.id} guest={guest} />
           </NextIntlClientProvider>
         ) : (
           <FormAlert tone="error">{t("expired", { date: date(decision.appealUntil) })}</FormAlert>
@@ -60,7 +73,7 @@ async function AppealContent({ searchParams }: Pick<Props, "searchParams">) {
       ) : (
         <div className="space-y-4">
           {decision.appealStatus === "OPEN" ? (
-            <FormAlert tone="success">{t("open", { date: date(decision.appealedAt ?? decision.createdAt) })}</FormAlert>
+            <FormAlert tone="success">{t(guest ? "guestOpen" : "open", { date: date(decision.appealedAt ?? decision.createdAt) })}</FormAlert>
           ) : (
             <FormAlert tone={decision.appealStatus === "GRANTED" ? "success" : "error"}>
               {t(decision.appealStatus === "GRANTED" ? "granted" : "denied", {

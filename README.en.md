@@ -46,15 +46,16 @@ The detailed documentation under `docs/` (architecture, deployment, project stat
 | Roles `user` / `creator` / `admin`, checked server-side; admin overview (key figures, reports, new accounts) | ✅ |
 | Become a creator (creator profile), project list, tabbed editor: DE/EN texts with formatting, category, tags, licence, add-ons, contributors, images, downloads | ✅ |
 | Cover image and screenshots: secure upload (signature check, ≤ 5 MB, re-encoded to WebP without metadata); shown together in a carousel on the project page (swipe, arrows, thumbnails), preview cards show only the cover | ✅ |
-| Versions with changelog and several external download links | ✅ |
+| Versions with formatted changelog and several external download links | ✅ |
 | Status: draft → submit → approval/rejection (with reason), withdraw, archive; preview | ✅ |
 | Delete a project (in any status, confirmed with a code sent by email) | ✅ |
 | Admin: approval queue and hiding/unhiding published projects (with reason) `/admin/projects` | ✅ |
 | Admin: handle reports (open → in progress → resolved/dismissed, internal note) `/admin/reports` | ✅ |
 | Admin: search accounts and ban them temporarily/permanently (ends sessions, optionally hides projects, email with reason and duration) `/admin/users` | ✅ |
-| Appeals against hidden or rejected projects: secret link in the decision email (valid for 6 months, no sign-in), decided with reasoning under `/admin/appeals`, automatically published again when granted | ✅ |
+| Appeals against hidden or rejected projects, account bans and dismissed reports. Six months from the decision. Access by email or private guest status link, reviewed under `/admin/appeals` | ✅ |
 | Admin: create, edit, delete categories and tags `/admin/categories`, `/admin/tags`; move projects to another category; audit log with filters by area and action, paginated `/admin/audit` | ✅ |
-| Admin: mark download links as broken, block them (with reason, email to the creator) or release them directly from a report; blocked links disappear publicly, `/go` returns 404, and the block stays even if the creator changes the URL | ✅ |
+| Admin: mark download links as broken, block them (with reason, email to the creator) or release them from the project or a report; blocked links disappear publicly, `/go` returns 404, and the block stays even if the creator changes the URL | ✅ |
+| Automatic download link checks flag two confirmed 404/410 responses for moderation | ✅ |
 | Emails to creators on approval, rejection, hiding, unhiding and after an appeal has been decided | ✅ |
 | Emails as styled HTML matching the website (dark header, button for the main link) with a plain-text version | ✅ |
 | Mail queue: background sending with retries on SMTP errors, codes before notifications, content deleted after sending, separate health check `/api/health/mail` | ✅ |
@@ -118,6 +119,7 @@ pnpm 12 only runs build scripts of dependencies after approval. The required app
 | `MAIL_HOURLY_LIMIT` | recommended with `smtp` | Maximum SMTP send attempts per hour (the mail provider's limit, e.g. `90` for 100/hour). Notifications use at most 80 %, the rest is reserved for codes and account emails; beyond that, emails wait for the next hour. No limit if unset. |
 | `PROJECT_REVIEW_REQUIRED` | no | `true` (default): submissions need admin approval. `false`: submitting publishes directly. |
 | `UPLOAD_DIR` | no | Storage for uploaded images, default `./storage/uploads` (not in `public/`, served via `/media/…`). |
+| `MEDIA_STORAGE` | no | `local` (default) or `s3` for a private S3-compatible bucket. See [DEPLOYMENT.md](docs/DEPLOYMENT.md) for setup and copying existing images. |
 
 Template: [.env.example](.env.example). Real credentials never belong in the repository.
 
@@ -155,6 +157,8 @@ Template: [.env.example](.env.example). Real credentials never belong in the rep
 **Backups:** `pg_dump --format=custom "postgresql://…"`; on the server, `deploy/backup.sh` takes care of this (see docs/DEPLOYMENT.md).
 
 ## Development, tests and build
+
+Run `node scripts/test-local.mjs` for checks and integration tests using a fresh local PostgreSQL instance and seeded data. Add `--e2e` to build the app and run Playwright, with optional Playwright filters after the flag. The runner uses separate uploads and file-based email and stops the temporary database after the run. Set `OMSI_TEST_POSTGRES_BIN` if PostgreSQL's `initdb` and `pg_ctl` are installed outside the default location.
 
 | Command | Purpose |
 | --- | --- |
@@ -225,9 +229,9 @@ tests/
 
 ## Known limitations
 
-- **Moderation:** Admin rights are intentionally granted and revoked via CLI only; admins cannot be banned. A ban only hides projects on request, and lifting a ban does not automatically show them again. Categories can only be managed on one level (no parent category selectable); slugs of categories and tags are fixed once created. Banned users only see "This account has been suspended." when signing in; the reason and duration are in the suspension email. Bans and dismissed reports cannot be appealed through the site, only hidden or rejected projects. Link moderation is only available in the report list, not for arbitrary projects.
+- **Moderation:** Admin rights are managed through the CLI. Admins cannot be banned. Moderators can hide projects when issuing a ban and review those projects individually before restoring them. The ban email gives verified account holders the reason, duration and appeal link. Categories are managed at one level. Category and tag slugs are fixed once created.
 - **Notifications** are sent in the background without a queue; if sending fails, this is only logged (no retry). Nothing is sent to sample accounts.
-- **Local image storage:** Uploads are stored on the file system (`UPLOAD_DIR`). Multiple server instances or serverless hosting require object storage (e.g. S3); the interface is encapsulated in `src/server/storage.ts`. Backups must include this directory.
+- **Image storage:** Uploads use the file system (`UPLOAD_DIR`) by default. A private S3-compatible bucket is also supported. Backups must cover the active storage backend.
 - **Screenshot order** cannot be changed yet (upload order); image descriptions can only be set when uploading.
 - **Mail queue:** The sending loop runs inside the server process (one instance; with several instances the reservation prevents duplicate sends). A failure only shows after the next attempt; codes whose validity runs out are no longer sent.
 - **SMTP delivery:** The E2E tests use `MAIL_TRANSPORT=file`. `pnpm mail:test <address>` checks the SMTP access (in use with a real SMTP provider on the beta).
@@ -235,7 +239,7 @@ tests/
 - **Usernames** cannot be changed after registration (part of the profile URL). Admins cannot delete their own account; the role is revoked via CLI first. Deleting an account creates `user.self_delete` audit entries without an actor; the E2E cleanup script (`scripts/cleanup-e2e.ts`) intentionally does not remove them because they cannot be distinguished from real ones.
 - **Caching:** Public data is cached (details in ARCHITECTURE.md). After a change, lists and the catalogue still show the old state for one request; click counters can be up to a few minutes old. Changes made directly in the database (seed, Prisma Studio, CLI) only appear after the cache lifetime expires or after a restart. The cache lives in memory – multiple server instances need a shared cache handler. `pnpm build` needs access to the database.
 - **404 check in the proxy:** For project, category, creator and legal pages, the proxy queries the database via unique indexes on every request (including prefetches). With very high traffic, a short-lived cache for this would make sense.
-- **Search:** Substring search over a normalised search column – sufficient for the MVP, but without relevance ranking and slow with many thousands of projects. Planned: PostgreSQL full-text search or `pg_trgm`.
+- **Search:** Substring search uses a normalised column and a PostgreSQL trigram index (`pg_trgm`). Text queries default to relevance, placing exact titles first, followed by other title matches. Publication date, update and popularity are also available.
 - **Link clicks** are counted without bot detection beyond a user-agent heuristic and are therefore an approximation.
 - **Language switch:** until the page has loaded in the browser (hydration), the language link leads to the home page of the other language; afterwards to the same page including search parameters. The static page shell does not know the current path.
 - **Dark mode only**; a light theme is not planned as long as there is no demand.
@@ -245,10 +249,7 @@ tests/
 
 ## Next steps
 
-1. **Extend moderation:** appeals against bans and dismissed reports (legal clarification needed), link moderation outside of reports.
-2. **Object storage** for uploads (S3-compatible) instead of the local file system.
-3. **Link checking** in the background with DNS-based SSRF protection.
-4. **Search and scaling:** PostgreSQL full-text search or `pg_trgm`, managed database with point-in-time recovery, shared cache handler for multiple instances.
+1. **Scaling:** Managed database with point-in-time recovery, shared cache handler for multiple instances.
 
 ## Contributing
 
