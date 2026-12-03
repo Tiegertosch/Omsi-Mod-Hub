@@ -9,6 +9,7 @@ import { PROJECT_LIMITS } from "@/lib/project-rules";
 import { moderateLinkAction } from "@/server/actions/links";
 
 import { useAdminForm } from "./use-admin-form";
+import { ModerationContextFields } from "./moderation-context-fields";
 
 export type ModeratedLink = {
   id: string;
@@ -54,6 +55,7 @@ function LinkRow({ link }: { link: ModeratedLink }) {
             maxLength={PROJECT_LIMITS.moderationNote}
             error={fieldError("note")}
           />
+          {actions.includes("block") ? <ModerationContextFields prefix={`link-${link.id}`} fieldError={fieldError} /> : null}
           <div className="flex flex-wrap gap-2">
             {actions.map((action) => (
               <PendingButton

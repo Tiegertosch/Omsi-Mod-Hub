@@ -4,6 +4,7 @@ import {
   becomeCreator,
   createAdmin,
   createSubmittableProject,
+  fillModerationContext,
   login,
   randomIp,
   registerAndVerify,
@@ -47,6 +48,7 @@ test("Ausblenden mit Begründung, Benachrichtigung und Wiedereinblenden", async 
   await published.getByRole("button", { name: "Ausblenden" }).click();
   await expect(published.getByText("Dieses Feld ist erforderlich.")).toBeVisible();
   await published.getByLabel("Begründung für den Creator").fill("E2E: Downloadlink wird geprüft.");
+  await fillModerationContext(published);
   await published.getByRole("button", { name: "Ausblenden" }).click();
   await expect(published).toHaveCount(0);
 
@@ -80,6 +82,7 @@ test("Widerspruch gegen das Ausblenden: Link aus der Mail, Stattgeben veröffent
   const published = admin.page.locator("li", { hasText: title });
   await published.locator("summary", { hasText: "Ausblenden" }).click();
   await published.getByLabel("Begründung für den Creator").fill("E2E: Lizenz unklar.");
+  await fillModerationContext(published);
   await published.getByRole("button", { name: "Ausblenden" }).click();
   await expect(published).toHaveCount(0);
 
@@ -170,6 +173,63 @@ test("Meldung bearbeiten, mit Notiz abschließen und im Protokoll finden", async
   await expect(admin.page.locator("tbody tr").filter({ hasNotText: "report." })).toHaveCount(0);
 });
 
+for (const outcome of ["resolve", "dismiss", "anonymous"] as const) test(`Meldung rechtswidriger Inhalte (${outcome})`, async ({ page, browser }) => {
+  const since = Date.now() - 1000;
+  const email = uniqueUser("e2e-notice").email;
+  const explanation = `E2E-Rechtsmeldung ${uid()}: Der genannte Inhalt muss überprüft werden.`;
+  const decision = `E2E-Entscheidung ${uid()}`;
+  const anonymous = outcome === "anonymous";
+  const dismissed = outcome === "dismiss";
+
+  await page.goto("/de/mods/grenzland-ueberland");
+  const target = page.url();
+  await page.getByText("Problem melden").click();
+  await page.getByRole("main").getByRole("link", { name: "Rechtswidrigen Inhalt melden" }).click();
+  await expect(page.getByLabel("Genaue URL des Inhalts")).toHaveValue(target);
+  await page.getByLabel("Warum hältst du den Inhalt für rechtswidrig?").fill(explanation);
+  if (anonymous) {
+    await page.getByRole("checkbox", { name: /zum Schutz von Kindern/ }).check();
+    await expect(page.getByLabel("E-Mail-Adresse")).toHaveCount(0);
+  } else {
+    await page.getByLabel("Name oder Name der Organisation").fill("E2E Organisation");
+    await page.getByLabel("E-Mail-Adresse").fill(email);
+  }
+  await page.getByRole("checkbox", { name: /nach bestem Wissen/ }).check();
+  await page.getByRole("button", { name: "Meldung absenden" }).click();
+  const statusLink = await page.getByRole("link", { name: "Privater Statuslink" }).getAttribute("href");
+  expect(statusLink).toBeTruthy();
+  if (!anonymous) {
+    const acknowledgement = await waitForMail(email, /Meldung über rechtswidrigen Inhalt eingegangen/, since);
+    expect(acknowledgement.text).toContain("Meldungsnummer");
+    expect(acknowledgement.text).not.toContain(explanation);
+  }
+
+  const admin = await createAdmin(browser);
+  await admin.page.goto("/de/admin/reports");
+  const notice = admin.page.locator("li", { hasText: explanation });
+  await expect(notice.getByText(target, { exact: true })).toBeVisible();
+  await notice.getByLabel("Entscheidung und öffentliche Begründung").fill(decision);
+  if (dismissed) await notice.getByRole("checkbox", { name: /automatisierte Mittel/ }).check();
+  await notice.getByRole("button", { name: dismissed ? "Verwerfen" : "Als erledigt markieren" }).click();
+  await expect(notice).toHaveCount(0);
+
+  await page.goto(statusLink!);
+  await expect(page.getByText(decision, { exact: true })).toBeVisible();
+  if (!anonymous) {
+    const result = await waitForMail(email, /Entscheidung zu deiner Meldung/, since);
+    expect(result.text).toContain(decision);
+    if (dismissed) {
+      expect(result.text).toContain("automatisierte Mittel");
+      const emailLink = /https?:\/\/\S+\/de\/appeal\?token=[A-Za-z0-9_-]{43}/.exec(result.text)?.[0];
+      expect(emailLink).toBeTruthy();
+      await page.goto(emailLink!);
+      await page.getByLabel("Deine Begründung").fill("E2E: Bitte die Entscheidung erneut prüfen.");
+      await page.getByRole("button", { name: "Widerspruch einreichen" }).click();
+      await expect(page.getByText(/wird geprüft|ist eingegangen/)).toBeVisible();
+    }
+  }
+});
+
 test("Downloadlinks direkt am Projekt ohne Meldung moderieren", async ({ page, browser }) => {
   const { title, project, admin } = await publishedProject(page, browser);
 
@@ -184,6 +244,7 @@ test("Downloadlinks direkt am Projekt ohne Meldung moderieren", async ({ page, b
   await links.getByRole("button", { name: "Als defekt markieren" }).click();
   await expect(links.getByText("Defekt", { exact: true })).toBeVisible();
   await links.getByLabel("Begründung zum Link").fill("E2E: Link vorübergehend gesperrt.");
+  await fillModerationContext(links);
   await links.getByRole("button", { name: "Sperren" }).click();
   await expect(links.getByText("Gesperrt", { exact: true })).toBeVisible();
   await links.getByRole("button", { name: "Freigeben" }).click();
@@ -223,6 +284,7 @@ test("Downloadlink sperren: verschwindet öffentlich, bleibt bei URL-Änderung g
   await report.getByRole("button", { name: "Sperren" }).click();
   await expect(report.getByText("Dieses Feld ist erforderlich.")).toBeVisible();
   await report.getByLabel("Begründung zum Link").fill("E2E: Datei als Schadsoftware erkannt.");
+  await fillModerationContext(report.locator("form").filter({ has: admin.page.getByLabel("Begründung zum Link") }));
   await report.getByRole("button", { name: "Sperren" }).click();
   await expect(report.getByText("Gesperrt", { exact: true })).toBeVisible();
 
@@ -234,6 +296,7 @@ test("Downloadlink sperren: verschwindet öffentlich, bleibt bei URL-Änderung g
 
   // Creator erfährt es per Mail und im Editor; eine neue URL hebt die Sperre nicht auf
   const mail = await waitForMail(creator.email, /Downloadlink gesperrt/, since);
+  expect(mail.text).toContain("Grundlage der Maßnahme: Nutzungsbedingungen, Abschnitt 6");
   expect(mail.text).toContain("E2E: Datei als Schadsoftware erkannt.");
   // Erst eine andere Seite: Ein goto nur mit neuem Anker würde die alte Seite (vor der Freigabe) behalten.
   await page.goto("/de/dashboard/projects");
@@ -297,6 +360,7 @@ test("Sperren beendet Sitzungen und verhindert die Anmeldung bis zur Aufhebung",
   await item.getByRole("button", { name: `@${user.username} sperren` }).click();
   await expect(item.getByText("Dieses Feld ist erforderlich.")).toBeVisible();
   await item.getByLabel("Grund der Sperre").fill("E2E: Spam in Meldungen.");
+  await fillModerationContext(item);
   await item.getByLabel("Dauer").selectOption("1d");
   await item.getByRole("button", { name: `@${user.username} sperren` }).click();
   await expect(item.getByText("gesperrt", { exact: true })).toBeVisible();
@@ -306,6 +370,7 @@ test("Sperren beendet Sitzungen und verhindert die Anmeldung bis zur Aufhebung",
   const banMail = await waitForMail(user.email, /Konto wurde gesperrt/, since);
   expect(banMail.text).toContain("E2E: Spam in Meldungen.");
   expect(banMail.text).toContain("bis zum");
+  expect(banMail.text).toContain("Grundlage der Maßnahme: Nutzungsbedingungen, Abschnitt 6");
 
   // Die bestehende Sitzung ist beendet …
   await page.goto("/de/dashboard");
@@ -317,10 +382,20 @@ test("Sperren beendet Sitzungen und verhindert die Anmeldung bis zur Aufhebung",
   const appealUrl = /https?:\/\/\S+\/de\/appeal\?token=[A-Za-z0-9_-]{43}/.exec(banMail.text)?.[0];
   expect(appealUrl).toBeTruthy();
   await page.goto(appealUrl!);
-  await expect(page.getByText("Konto gesperrt", { exact: false })).toBeVisible();
-  await page.getByLabel("Deine Begründung").fill("E2E: Bitte die Kontosperre prüfen.");
-  await page.getByRole("button", { name: "Widerspruch einreichen" }).click();
-  await expect(page.getByText(/wird geprüft|ist eingegangen/)).toBeVisible();
+  await expect(page.getByLabel("Deine Begründung")).toBeVisible();
+
+  // Derselbe Mail-Link kann in einem Browser mit einer anderen Anmeldung geöffnet werden.
+  await admin.page.goto(appealUrl!);
+  const header = admin.page.getByRole("banner");
+  await header.getByRole("button", { name: /Konto$/ }).click();
+  await expect(header.getByText(`@${admin.user.username}`, { exact: true })).toBeVisible();
+  const appealContent = admin.page.getByRole("main");
+  await expect(appealContent.getByText("Betroffenes Konto", { exact: true })).toBeVisible();
+  await expect(appealContent.getByText(`@${user.username}`, { exact: true })).toBeVisible();
+  await expect(appealContent.getByText(/unabhängig von deiner Anmeldung im Browser/)).toBeVisible();
+  await appealContent.getByLabel("Deine Begründung").fill("E2E: Bitte die Kontosperre prüfen.");
+  await appealContent.getByRole("button", { name: "Widerspruch einreichen" }).click();
+  await expect(appealContent.getByText(/wird geprüft|ist eingegangen/)).toBeVisible();
 
   await admin.page.goto("/de/admin/appeals");
   const appeal = admin.page.locator("li", { hasText: `@${user.username}` });

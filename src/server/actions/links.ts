@@ -2,13 +2,14 @@
 
 import { refresh } from "next/cache";
 
-import { moderationNoteSchema, optionalModerationNoteSchema } from "@/lib/admin-forms";
+import { moderationNoteSchema, optionalModerationNoteSchema, readModerationContext } from "@/lib/admin-forms";
 import { db } from "@/lib/db";
+import { fieldErrorsFrom } from "@/lib/form-state";
 import { LINK_ACTIONS, linkActionNeedsNote, nextLinkStatus, type LinkAction } from "@/lib/moderation";
 import { pickTranslation } from "@/lib/translation";
 import { adminActor, adminFail, adminIdSchema, type AdminState } from "@/server/admin-action";
 import { linkStatusEmail } from "@/server/emails";
-import { sendMailInBackground } from "@/server/mail";
+import { kickMailOutbox, persistMails } from "@/server/mail-outbox";
 import { projectsChanged } from "@/server/public-cache";
 
 /**
@@ -30,6 +31,8 @@ export async function moderateLinkAction(_prev: AdminState, formData: FormData):
   if (!note.success) {
     return adminFail("validation", { note: note.error.issues[0]?.message === "tooLong" ? "tooLong" : "required" });
   }
+  const context = action === "block" ? readModerationContext(formData) : null;
+  if (context && !context.success) return adminFail("validation", fieldErrorsFrom(context.error));
 
   const link = await db.externalLink.findUnique({
     where: { id: id.data },
@@ -57,6 +60,11 @@ export async function moderateLinkAction(_prev: AdminState, formData: FormData):
   const next = nextLinkStatus(link.status, action);
   if (!next) return adminFail("invalid_transition");
   const project = link.version.project;
+  const locale = project.creator.preferredLocale ?? project.defaultLocale;
+  const title = pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug;
+  const notification = (next === "BLOCKED" || next === "BROKEN") && !project.creator.isSample
+    ? linkStatusEmail(project.creator, { id: project.id, title }, { url: link.url, version: link.version.version }, next, note.data, context?.data)
+    : null;
 
   const updated = await db.$transaction(async (tx) => {
     // Bedingt auf den gelesenen Status: gleichzeitige Entscheidungen überschreiben sich nicht.
@@ -71,21 +79,14 @@ export async function moderateLinkAction(_prev: AdminState, formData: FormData):
         action: `link.${action}`,
         entityType: "ExternalLink",
         entityId: link.id,
-        metadata: JSON.stringify({ projectId: project.id, from: link.status, to: next, ...(note.data ? { note: note.data } : {}) }),
+        metadata: JSON.stringify({ projectId: project.id, from: link.status, to: next, ...(note.data ? { note: note.data } : {}), ...context?.data }),
       },
     });
+    if (notification) await persistMails(tx, [notification]);
     return true;
   });
   if (!updated) return adminFail("invalid_transition");
-
-  // Beispielkonten haben keine echten Postfächer.
-  if ((next === "BLOCKED" || next === "BROKEN") && !project.creator.isSample) {
-    const locale = project.creator.preferredLocale ?? project.defaultLocale;
-    const title = pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug;
-    sendMailInBackground(
-      linkStatusEmail(project.creator, { id: project.id, title }, { url: link.url, version: link.version.version }, next, note.data),
-    );
-  }
+  if (notification) kickMailOutbox();
 
   projectsChanged([project.slug]);
   refresh();

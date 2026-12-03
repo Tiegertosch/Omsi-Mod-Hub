@@ -7,8 +7,9 @@ import { db } from "@/lib/db";
 import { isClosedReportStatus, nextReportStatus, REPORT_ACTIONS, type ReportAction } from "@/lib/moderation";
 import { adminActor, adminFail, adminIdSchema, type AdminState } from "@/server/admin-action";
 import { newAppealToken } from "@/server/appeals";
-import { reportDismissedEmail } from "@/server/emails";
+import { illegalNoticeEmail, reportDismissedEmail } from "@/server/emails";
 import { sendMailInBackground } from "@/server/mail";
+import { kickMailOutbox, persistMails } from "@/server/mail-outbox";
 
 /** Ändert den Bearbeitungsstand einer Meldung; die Notiz bleibt intern. */
 export async function updateReportAction(_prev: AdminState, formData: FormData): Promise<AdminState> {
@@ -26,6 +27,7 @@ export async function updateReportAction(_prev: AdminState, formData: FormData):
     where: { id: id.data },
     select: {
       id: true, status: true, dismissalDecisionId: true, resolvedAt: true, guestReceiptHash: true,
+      noticeUrl: true, noticeEmail: true, noticeName: true, noticeLocale: true,
       reporter: { select: { id: true, email: true, emailVerified: true, name: true, preferredLocale: true, isSample: true } },
     },
   });
@@ -35,12 +37,16 @@ export async function updateReportAction(_prev: AdminState, formData: FormData):
 
   const recipient = next === "DISMISSED" && report.reporter?.emailVerified && !report.reporter.isSample ? report.reporter : null;
   const canAppealDismissal = next === "DISMISSED" && (recipient || report.guestReceiptHash);
-  const publicReason = canAppealDismissal ? moderationNoteSchema.safeParse(formData.get("dismissalReason") ?? "") : null;
+  const closed = isClosedReportStatus(next);
+  const legalDecision = !!report.noticeUrl && closed;
+  const usedAutomation = legalDecision && formData.get("usedAutomation") === "on";
+  const publicReason = legalDecision || canAppealDismissal ? moderationNoteSchema.safeParse(formData.get("dismissalReason") ?? "") : null;
   if (publicReason && !publicReason.success) {
     return adminFail("validation", { dismissalReason: publicReason.error.issues[0]?.message === "tooLong" ? "tooLong" : "required" });
   }
   const appeal = canAppealDismissal ? newAppealToken() : null;
-  const closed = isClosedReportStatus(next);
+  const noticeRecipient = legalDecision && report.noticeEmail && report.noticeName
+    ? { email: report.noticeEmail, name: report.noticeName, preferredLocale: report.noticeLocale } : null;
   const updated = await db.$transaction(async (tx) => {
     const result = await tx.report.updateMany({
       where: {
@@ -52,6 +58,8 @@ export async function updateReportAction(_prev: AdminState, formData: FormData):
         resolvedById: closed ? actor.admin.id : null,
         resolvedAt: closed ? new Date() : null,
         dismissalDecisionId: null,
+        publicOutcome: legalDecision && publicReason?.success ? publicReason.data : null,
+        usedAutomation,
         // Leeres Feld überschreibt eine vorhandene Notiz nicht.
         ...(note.data ? { resolutionNote: note.data } : {}),
       },
@@ -61,11 +69,16 @@ export async function updateReportAction(_prev: AdminState, formData: FormData):
       const decision = await tx.moderationDecision.create({
         data: {
           kind: "REPORT_DISMISS", reportId: report.id, accountId: recipient?.id,
-          reason: publicReason.data, appealTokenHash: appeal.hash, appealUntil: appeal.until,
+          reason: publicReason.data, usedAutomation, appealTokenHash: appeal.hash, appealUntil: appeal.until,
         },
         select: { id: true },
       });
       await tx.report.update({ where: { id: report.id }, data: { dismissalDecisionId: decision.id } });
+    }
+    if (noticeRecipient && publicReason?.success) {
+      const details = { reason: publicReason.data, automated: usedAutomation };
+      await persistMails(tx, [illegalNoticeEmail(noticeRecipient, report.id,
+        appeal ? { type: "dismissed", ...details, appeal } : { type: "resolved", ...details })]);
     }
     await tx.auditLog.create({
       data: {
@@ -79,6 +92,7 @@ export async function updateReportAction(_prev: AdminState, formData: FormData):
     return true;
   });
   if (!updated) return adminFail("invalid_transition");
+  if (noticeRecipient) kickMailOutbox();
 
   if (appeal && recipient && publicReason?.success) {
     sendMailInBackground(reportDismissedEmail(recipient, report.id, publicReason.data, appeal));

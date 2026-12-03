@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import {
   allowedMailPriority,
@@ -58,9 +59,14 @@ function row(message: MailMessage, options: QueueOptions, now: Date) {
 /** Legt Mails an und stößt den Versand an. Wirft bei Datenbankfehlern. */
 export async function enqueueMails(messages: readonly MailMessage[], options: QueueOptions = {}): Promise<void> {
   if (messages.length === 0) return;
-  const now = new Date();
-  await db.mailOutbox.createMany({ data: messages.map((message) => row(message, options, now)) });
+  await persistMails(db, messages, options);
   kickMailOutbox();
+}
+
+/** Die Nachricht wird zusammen mit der zugehörigen Zustandsänderung gespeichert. */
+export async function persistMails(tx: Prisma.TransactionClient, messages: readonly MailMessage[], options: QueueOptions = {}) {
+  const now = new Date();
+  await tx.mailOutbox.createMany({ data: messages.map((message) => row(message, options, now)) });
 }
 
 /** Startet einen Versandlauf, falls keiner läuft; sonst läuft der aktuelle danach noch einmal. */

@@ -13,6 +13,7 @@ import {
   rejectProjectAction,
   unhideProjectAction,
 } from "@/server/actions/review";
+import { ModerationContextFields } from "./moderation-context-fields";
 
 type ModerationAction = typeof approveProjectAction;
 
@@ -65,6 +66,7 @@ function NoteAction({
           hint={noteHint}
           error={form.fieldError("note")}
         />
+        <ModerationContextFields prefix={idPrefix} fieldError={form.fieldError} />
         <PendingButton pending={form.pending} pendingLabel={form.t("saving")} variant="secondary" size="sm">
           {label}
         </PendingButton>

@@ -169,7 +169,35 @@
       "OTHER": "Other"
     }
   },
+  "IllegalNotice": {
+    "title": "Report illegal content",
+    "intro": "Report specific content on OMSI Mod Hub that you believe is illegal. You can report without an account.",
+    "alternative": "If you cannot use the form, send the same information to the point of contact in the legal notice.",
+    "contact": "Open the point of contact",
+    "url": "Exact URL of the content",
+    "urlHint": "Enter the address on Mod Hub. Identify the specific link, text or image on that page below.",
+    "explanation": "Why do you believe the content is illegal?",
+    "explanationHint": "Identify the specific content and explain your reasons. For a download link, you can also provide the exact destination address.",
+    "anonymous": "This notice may concern an offence under Articles 3 to 7 of Directive 2011/93/EU on protecting children. I want to report without a name or email address.",
+    "name": "Name or organisation name",
+    "email": "Email address",
+    "goodFaith": "I believe in good faith that the information in this notice is accurate and complete.",
+    "privacy": "Privacy information for notices",
+    "submit": "Submit notice",
+    "submitting": "Submitting …",
+    "received": "We have received your notice.",
+    "statusLink": "Private status link",
+    "saveLink": "Save this link to check the status and decision.",
+    "remedies": "If you have questions about the decision or would like it reviewed, contact us and quote the report reference.",
+    "errors": {
+      "validation": "Check the Mod Hub URL, your explanation, the declaration and any required contact details.",
+      "captcha": "The security check failed. Please try again.",
+      "rateLimit": "You have submitted too many reports in a short time. Please try again later.",
+      "generic": "Your notice could not be saved. Try again or use the point of contact."
+    }
+  },
   "Report": {
+    "illegalNotice": "Report illegal content",
     "title": "Report a problem",
     "intro": "Broken link, wrong information or a violation? Your report goes to the moderation team.",
     "reason": "Reason",
@@ -477,6 +505,16 @@
     "favorites": "Saved projects"
   },
   "Admin": {
+    "moderationContext": {
+      "basis": "Legal basis or terms provision",
+      "basisHint": "Identify the applicable legal provision or section of the terms. Explain in the reasoning field why it applies.",
+      "source": "How was the content or violation identified?",
+      "sources": {
+        "own": "Manual review on our own initiative",
+        "notice": "Report to moderation",
+        "automatedDetection": "Automated detection followed by human decision"
+      }
+    },
     "title": "Administration",
     "description": "Overview of content, accounts and reports.",
     "navLabel": "Admin area",
@@ -548,6 +586,10 @@
       "note": "Internal note (optional)",
       "dismissalReason": "Reason for the person who submitted the report",
       "dismissalReasonHint": "Required when dismissing a report. Sent by email with the appeal link.",
+      "illegalNotice": "Illegal content notice",
+      "publicReason": "Decision and public explanation",
+      "publicReasonHint": "Required when resolving or dismissing. Explain the measure taken or the reason for dismissal. The reporter receives this text.",
+      "usedAutomation": "Automated means were used in processing or deciding this notice.",
       "dismissalReasonReceiptHint": "Required when dismissing a report. The person who reported it can read the reason using their private status link.",
       "noteHint": "Only visible to admins. Leaving it empty keeps an existing note.",
       "actions": {
@@ -971,6 +1013,17 @@
     "openReports": "{count, plural, one {# open report} other {# open reports}}"
   },
   "Email": {
+    "moderationDetails": {
+      "basis": "Basis for the measure: {basis}",
+      "sources": {
+        "own": "A moderator reviewed and decided the matter on our own initiative.",
+        "notice": "A moderator decided the matter after receiving a report.",
+        "automatedDetection": "Automated means detected the content or violation. A moderator made the decision."
+      },
+      "scope": "The measure applies on OMSI Mod Hub.",
+      "duration": "The measure applies until it is lifted.",
+      "remedies": "To request a review, use our point of contact: {contact}. Any legal remedies remain available."
+    },
     "accountExistsSubject": "You already have an account at OMSI Mod Hub",
     "accountExistsBody": "Hi {name},\n\nsomeone – probably you – just tried to register at OMSI Mod Hub with this email address. There is already an account for this address with the username “{username}”.{status, select, unverified {\n\nYour account has not been confirmed yet. Sign in and we will send you a confirmation code.} other {}}\n\nSign in:\n{loginUrl}\n\nForgot your password? You can set a new one here:\n{resetUrl}\n\nIf this wasn't you, you can ignore this email – nothing has changed on your account.",
     "resetSubject": "Reset your password – OMSI Mod Hub",
@@ -1003,6 +1056,7 @@
     "verifyCodeBody": "Hi {name},\n\nyour code to confirm your email address at OMSI Mod Hub is:\n\n{code}\n\nEnter it on the page that opened after you registered, or here:\n\n{url}\n\nThe code is valid for {minutes} minutes. If you didn't register, you can ignore this email.",
     "appealHint": "Don't agree with this decision? You can appeal with a reason until {appealUntil, date, long}. Your appeal is decided by a person, not an automated system:\n\n{appealUrl}",
     "ban": {
+      "affectedProjects": "Affected projects:",
       "subject": "Your account has been suspended – OMSI Mod Hub",
       "body": "Hi {name},\n\nyour OMSI Mod Hub account has been suspended by the moderators ({duration}). Reason:\n\n{reason}\n\n{hidden, plural, =0 {} one {Your published project was hidden as part of this.\n\n} other {Your # published projects were hidden as part of this.\n\n}}You cannot sign in while the suspension is in effect. This decision was made by a person, not an automated system.\n\nIf you have questions about the suspension, please use the contact address in the legal notice:\n\n{contactUrl}",
       "until": "until {until, date, long}",
@@ -1017,6 +1071,17 @@
         "subject": "Appeal rejected: {title} – OMSI Mod Hub",
         "body": "Hi {name},\n\nyour appeal regarding your project “{title}” has been reviewed. The decision stands.\n\nModerators’ reasoning:\n\n{note}\n\nIndependently of this, you can contact a certified out-of-court dispute settlement body or take legal action.\n\n{url}"
       }
+    },
+    "illegalNotice": {
+      "receivedSubject": "Illegal content notice received",
+      "receivedBody": "We received your notice. Your reference is {reference}. We will tell you the outcome.",
+      "resolvedSubject": "Decision on your notice – action taken",
+      "resolvedBody": "Action was taken on your notice {reference}.\n\n{reason}",
+      "dismissedSubject": "Decision on your notice – no action taken",
+      "dismissedBody": "No action was taken on your notice {reference}.\n\n{reason}",
+      "automationUsed": "Automated means were used in processing or deciding this notice.",
+      "humanReview": "A moderator reviewed the notice.",
+      "remedies": "For questions or to request a review, quote your reference when contacting us: {contact}. Any legal remedies remain available."
     },
     "reportDismissed": {
       "subject": "Your report was dismissed – OMSI Mod Hub",
@@ -1128,8 +1193,13 @@
       "REPORT_DISMISS": "Report dismissed"
     },
     "project": "Project",
-    "account": "Account",
+    "account": "Affected account",
+    "accountLinkHint": "This appeal is for the account shown below. The private link determines the account, regardless of which account is signed in to your browser.",
     "reportReference": "Report reference",
+    "reportOutcome": "Decision on the notice",
+    "reportProcessing": "Processing of the notice",
+    "automationUsed": "Automated means were used in processing or deciding this notice.",
+    "humanReview": "A moderator reviewed the notice.",
     "reportStatus": "Report status",
     "receiptStatus": { "OPEN": "Open", "IN_REVIEW": "In review", "RESOLVED": "Resolved", "DISMISSED": "Dismissed" },
     "guestReceived": "Your appeal has been received. You can check the result using your private status link.",

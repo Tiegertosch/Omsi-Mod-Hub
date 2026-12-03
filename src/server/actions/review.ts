@@ -3,17 +3,17 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 
-import { moderationNoteSchema } from "@/lib/admin-forms";
+import { moderationNoteSchema, readModerationContext, type ModerationContext } from "@/lib/admin-forms";
 import { decisionKindFor } from "@/lib/appeals";
 import { db } from "@/lib/db";
-import type { FormState } from "@/lib/form-state";
+import { fieldErrorsFrom, type FormState } from "@/lib/form-state";
 import { nextStatusForAdmin, requiresModerationNote, type AdminProjectAction } from "@/lib/moderation";
 import type { EditorErrorCode, EditorFieldCode } from "@/lib/project-form";
 import { hasAdminAccess } from "@/lib/roles";
 import { pickTranslation } from "@/lib/translation";
 import { newAppealToken } from "@/server/appeals";
 import { projectDecisionEmail } from "@/server/emails";
-import { sendMailInBackground } from "@/server/mail";
+import { kickMailOutbox, persistMails } from "@/server/mail-outbox";
 import { getActingUser, type CurrentUser } from "@/server/session";
 import { projectsChanged } from "@/server/public-cache";
 
@@ -39,6 +39,7 @@ async function moderateProject(action: AdminProjectAction, formData: FormData): 
   if (!id.success) return { status: "error", code: "not_found" };
 
   let note: string | null = null;
+  let context: ModerationContext | undefined;
   if (requiresModerationNote(action)) {
     const parsed = moderationNoteSchema.safeParse(formData.get("note") ?? "");
     if (!parsed.success) {
@@ -46,6 +47,9 @@ async function moderateProject(action: AdminProjectAction, formData: FormData): 
       return { status: "error", code: "validation", fieldErrors: { note: code } };
     }
     note = parsed.data;
+    const details = readModerationContext(formData);
+    if (!details.success) return { status: "error", code: "validation", fieldErrors: fieldErrorsFrom(details.error) };
+    context = details.data;
   }
 
   const project = await db.project.findUnique({
@@ -67,6 +71,10 @@ async function moderateProject(action: AdminProjectAction, formData: FormData): 
   // Ausblenden und Zurückweisen sind widersprechbar: Entscheidung mit Link-Token speichern.
   const kind = decisionKindFor(action);
   const appeal = kind && note ? newAppealToken() : null;
+  const locale = project.creator.preferredLocale ?? project.defaultLocale;
+  const title = pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug;
+  const notification = project.creator.isSample ? null : projectDecisionEmail(project.creator,
+    { id: project.id, slug: project.slug, title }, action, note, appeal ?? undefined, context);
 
   // Bedingtes Update: Bei gleichzeitigen Entscheidungen gewinnt nur die erste.
   const updated = await db.$transaction(async (tx) => {
@@ -90,27 +98,14 @@ async function moderateProject(action: AdminProjectAction, formData: FormData): 
         action: `project.${action}`,
         entityType: "Project",
         entityId: project.id,
-        metadata: JSON.stringify({ from: project.status, to: next, ...(note ? { note } : {}) }),
+        metadata: JSON.stringify({ from: project.status, to: next, ...(note ? { note } : {}), ...context }),
       },
     });
+    if (notification) await persistMails(tx, [notification]);
     return true;
   });
   if (!updated) return { status: "error", code: "invalid_transition" };
-
-  // Beispielkonten haben keine echten Postfächer.
-  if (!project.creator.isSample) {
-    const locale = project.creator.preferredLocale ?? project.defaultLocale;
-    const title = pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug;
-    sendMailInBackground(
-      projectDecisionEmail(
-        project.creator,
-        { id: project.id, slug: project.slug, title },
-        action,
-        note,
-        appeal ? { token: appeal.token, until: appeal.until } : undefined,
-      ),
-    );
-  }
+  if (notification) kickMailOutbox();
 
   projectsChanged([project.slug]);
   refresh();

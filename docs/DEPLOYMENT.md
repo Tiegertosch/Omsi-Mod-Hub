@@ -373,7 +373,7 @@ exit
 
    Erwartet wird `Referrer-Policy: no-referrer`. Im Browser ein vorhandenes Projektbild, die Katalogsuche, einen formatierten Changelog und im Adminbereich die Downloadlinks und Widersprüche prüfen. Den bestehenden Better-Stack-Monitor für den Anwendungs-Health-Check kontrollieren. Für einen vollständigen Moderationstest ein separates Testkonto und Testinhalte verwenden.
 
-**Bei einem Startfehler oder fehlgeschlagenen Health-Check** versucht das Skript, den vorherigen Release wieder zu starten, und prüft dessen Erreichbarkeit. Die Datenbankmigrationen bleiben angewendet. Sobald neue Widerspruchsentscheidungen gespeichert wurden, kann die alte Anwendung diese Datensätze im Moderationsbereich nicht lesen. Bei Fehlern nach der Freigabe den Fehler auf Basis dieses Releases beheben. Eine Datenbankwiederherstellung aus dem Backup würde spätere Änderungen verlieren.
+**Bei einem Startfehler oder fehlgeschlagenen Health-Check** versucht das Skript, den vorherigen Release wieder zu starten, und prüft dessen Erreichbarkeit. Die Datenbankmigrationen bleiben angewendet. Ältere Releases erwarten bei manchen Moderationsentscheidungen und Meldungen ein zugehöriges Projekt. Sobald Widerspruchsentscheidungen für Konten oder eigenständige Meldungen rechtswidriger Inhalte gespeichert wurden, kann ein älterer Release beim Lesen dieser Einträge im Adminbereich fehlschlagen. Bei Fehlern nach der Freigabe den Fehler auf Basis des neuen Releases beheben. Eine Datenbankwiederherstellung aus dem Backup würde spätere Änderungen verlieren.
 
 **Update auf den neuesten Stand von `main`:**
 

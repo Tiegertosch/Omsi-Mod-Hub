@@ -28,7 +28,7 @@ const ERROR_KEYS = {
   generic: "errorGeneric",
 } as const;
 
-export function ReportForm({ projectId }: { projectId: string }) {
+export function ReportForm({ projectId, projectPath }: { projectId: string; projectPath: string }) {
   const t = useTranslations("Report");
   const [state, formAction, pending] = useActionState<ReportFormState, FormData>(reportProject, {
     status: "idle",
@@ -43,6 +43,9 @@ export function ReportForm({ projectId }: { projectId: string }) {
       </summary>
 
       <div className="border-t border-border px-4 pt-3 pb-4">
+        <Link href={{ pathname: "/report-illegal", query: { path: projectPath } }} className="mb-4 inline-block text-sm text-accent underline">
+          {t("illegalNotice")}
+        </Link>
         {state.status === "success" ? (
           <div className="space-y-2">
             <p role="status" className="text-sm text-success">{t("success")}</p>

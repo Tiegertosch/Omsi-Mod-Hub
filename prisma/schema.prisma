@@ -531,7 +531,7 @@ model Report {
   id             String       @id @default(cuid())
   /// null bei Meldungen von Gästen
   reporterId     String?
-  projectId      String
+  projectId      String?
   reason         ReportReason
   description    String?
   status         ReportStatus @default(OPEN)
@@ -542,10 +542,16 @@ model Report {
   resolvedAt     DateTime?
   dismissalDecisionId String?
   guestReceiptHash String? @unique
+  noticeUrl      String?
+  noticeName     String?
+  noticeEmail    String?
+  noticeLocale   String?
+  publicOutcome  String?
+  usedAutomation Boolean @default(false)
 
   reporter   User?   @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
   resolvedBy User?   @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
-  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
   decisions  ModerationDecision[]
 
   @@index([status, createdAt])
@@ -578,6 +584,7 @@ model ModerationDecision {
   reportId        String?
   /// Begründung der Moderation (für den Creator sichtbar)
   reason          String
+  usedAutomation  Boolean                @default(false)
   createdAt       DateTime               @default(now())
   /// SHA-256 des Widerspruchs-Tokens aus der E-Mail
   appealTokenHash String                 @unique

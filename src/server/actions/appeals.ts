@@ -18,6 +18,7 @@ import { adminActor, adminFail, adminIdSchema, type AdminState } from "@/server/
 import { appealAuditTarget, findAppealAccess } from "@/server/appeals";
 import { accountOrReportAppealResultEmail, appealResultEmail } from "@/server/emails";
 import { sendMailInBackground } from "@/server/mail";
+import { kickMailOutbox, persistMails } from "@/server/mail-outbox";
 import { creatorChanged, projectsChanged } from "@/server/public-cache";
 import { clientKey, consumeRateLimit } from "@/server/rate-limit";
 
@@ -65,7 +66,7 @@ export async function submitAppealAction(_prev: AppealFormState, formData: FormD
     const updated = await tx.moderationDecision.updateMany({
       where: {
         id: decision.id, appealStatus: "NONE", appealUntil: { gt: now },
-        ...(access.receipt ? { report: { status: "DISMISSED", dismissalDecisionId: decision.id } } : {}),
+        ...(decision.reportId ? { report: { status: "DISMISSED", dismissalDecisionId: decision.id } } : {}),
       },
       data: { appealStatus: "OPEN", appealMessage: message.data, appealedAt: now },
     });
@@ -112,6 +113,7 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
       projectId: true,
       accountId: true,
       reportId: true,
+      report: { select: { noticeEmail: true, noticeName: true, noticeLocale: true } },
       appealStatus: true,
       account: { select: { email: true, emailVerified: true, name: true, preferredLocale: true, isSample: true, username: true } },
       project: {
@@ -129,6 +131,8 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
   if (!record) return adminFail("not_found");
   if (record.appealStatus !== "OPEN") return adminFail("invalid_transition");
   const project = record.project;
+  const noticeRecipient = record.report?.noticeEmail && record.report.noticeName
+    ? { email: record.report.noticeEmail, name: record.report.noticeName, preferredLocale: record.report.noticeLocale } : null;
 
   const now = new Date();
   const outcome = await db.$transaction(async (tx) => {
@@ -161,7 +165,7 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
     if (decision === "grant" && record.kind === "REPORT_DISMISS" && record.reportId) {
       const result = await tx.report.updateMany({
         where: { id: record.reportId, status: "DISMISSED", dismissalDecisionId: record.id },
-        data: { status: "OPEN", resolvedAt: null, resolvedById: null, dismissalDecisionId: null },
+        data: { status: "OPEN", resolvedAt: null, resolvedById: null, dismissalDecisionId: null, publicOutcome: null, usedAutomation: false },
       });
       restored = result.count > 0;
     }
@@ -173,6 +177,11 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
         metadata: JSON.stringify({ decisionId: record.id, kind: record.kind, restored }),
       },
     });
+    if (noticeRecipient) {
+      await persistMails(tx, [accountOrReportAppealResultEmail(noticeRecipient, "REPORT_DISMISS", {
+        granted: decision === "grant", restored, note: note.data,
+      })]);
+    }
     return { restored };
   });
   if (!outcome) return adminFail("invalid_transition");
@@ -194,6 +203,7 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
       granted: decision === "grant", restored: outcome.restored, note: note.data,
     }));
   }
+  if (noticeRecipient) kickMailOutbox();
 
   if (outcome.restored && project) projectsChanged([project.slug]);
   if (outcome.restored && record.kind === "ACCOUNT_BAN" && record.account) creatorChanged(record.account.username);

@@ -374,7 +374,7 @@ export async function ProjectDetailView({
               </section>
             ) : null}
 
-            {preview ? null : <ReportForm projectId={project.id} />}
+            {preview ? null : <ReportForm projectId={project.id} projectPath={`/${locale}/mods/${project.slug}`} />}
           </aside>
         </div>
 

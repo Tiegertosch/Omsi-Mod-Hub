@@ -2,14 +2,14 @@
 
 import { refresh } from "next/cache";
 
-import { banFormSchema, readBanForm } from "@/lib/admin-forms";
+import { banFormSchema, readBanForm, readModerationContext } from "@/lib/admin-forms";
 import { db } from "@/lib/db";
 import { fieldErrorsFrom } from "@/lib/form-state";
 import { banExpiresAt, canBanUser, type BanDuration } from "@/lib/moderation";
 import { adminActor, adminFail, adminIdSchema, type AdminState } from "@/server/admin-action";
 import { newAppealToken } from "@/server/appeals";
 import { banEmail } from "@/server/emails";
-import { sendMailInBackground } from "@/server/mail";
+import { kickMailOutbox, persistMails } from "@/server/mail-outbox";
 import { creatorChanged, projectsChanged } from "@/server/public-cache";
 
 /**
@@ -27,6 +27,8 @@ export async function banUserAction(_prev: AdminState, formData: FormData): Prom
   if (!id.success) return adminFail("not_found");
   const parsed = banFormSchema.safeParse(readBanForm(formData));
   if (!parsed.success) return adminFail("validation", fieldErrorsFrom(parsed.error));
+  const context = readModerationContext(formData);
+  if (!context.success) return adminFail("validation", fieldErrorsFrom(context.error));
   const { reason, hideProjects } = parsed.data;
   const duration = parsed.data.duration as BanDuration;
 
@@ -65,16 +67,16 @@ export async function banUserAction(_prev: AdminState, formData: FormData): Prom
         action: "user.ban",
         entityType: "User",
         entityId: target.id,
-        metadata: JSON.stringify({ reason, duration, expires: expires?.toISOString() ?? null, hiddenProjects: hidden }),
+        metadata: JSON.stringify({ reason, duration, expires: expires?.toISOString() ?? null, hiddenProjects: hidden, ...context.data }),
       },
     });
+    if (appeal) {
+      await persistMails(tx, [banEmail(target, { reason, expires, hiddenProjects: projects.map((project) => project.slug) }, appeal, context.data)]);
+    }
     return projects.map((p) => p.slug);
   });
 
-  // Beispielkonten haben keine echten Postfächer.
-  if (appeal) {
-    sendMailInBackground(banEmail(target, { reason, expires, hiddenProjects: hiddenSlugs.length }, appeal));
-  }
+  if (appeal) kickMailOutbox();
 
   // Gesperrte Creator verschwinden aus Verzeichnis und Profil.
   creatorChanged(target.username);

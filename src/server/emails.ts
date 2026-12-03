@@ -3,6 +3,7 @@ import "server-only";
 import { createTranslator, hasLocale } from "next-intl";
 
 import { routing, type AppLocale } from "@/i18n/routing";
+import type { ModerationContext } from "@/lib/admin-forms";
 import { renderEmailHtml, type EmailLayout } from "@/lib/email-html";
 import type { AdminProjectAction } from "@/lib/moderation";
 import { siteConfig } from "@/lib/site";
@@ -29,6 +30,17 @@ function translator(locale: AppLocale) {
 /** Absolute URLs in E-Mails zeigen auf dieselbe Basis wie die Links von Better Auth. */
 function absoluteUrl(path: string): string {
   return `${(process.env.BETTER_AUTH_URL ?? siteConfig.url).replace(/\/+$/, "")}${path}`;
+}
+
+function moderationDetails(locale: AppLocale, context: ModerationContext, indefinite: boolean): string {
+  const t = translator(locale);
+  return [
+    t("moderationDetails.basis", { basis: context.basis }),
+    t(`moderationDetails.sources.${context.source}`),
+    t("moderationDetails.scope"),
+    indefinite ? t("moderationDetails.duration") : "",
+    t("moderationDetails.remedies", { contact: absoluteUrl(`/${locale}/legal/imprint`) }),
+  ].filter(Boolean).join("\n\n");
 }
 
 type LayoutExtras = Pick<EmailLayout, "cta" | "secondary" | "highlight" | "code" | "plain">;
@@ -167,6 +179,7 @@ export function projectDecisionEmail(
   action: AdminProjectAction,
   note: string | null,
   appeal?: { token: string; until: Date },
+  context?: ModerationContext,
 ): MailMessage {
   const locale = mailLocale(user);
   const t = translator(locale);
@@ -181,7 +194,7 @@ export function projectDecisionEmail(
     locale,
     user.email,
     t(`decision.${action}.subject`, { title: project.title }),
-    t(`decision.${action}.body`, values) + appealText,
+    [t(`decision.${action}.body`, values) + appealText, context ? moderationDetails(locale, context, true) : ""].filter(Boolean).join("\n\n"),
     {
       cta: { url, label: t(publicAction ? "cta.viewProject" : "cta.openDashboard") },
       secondary: appealUrl ? { url: appealUrl, label: t("cta.appeal") } : undefined,
@@ -197,6 +210,7 @@ export function linkStatusEmail(
   link: { url: string; version: string },
   status: "BLOCKED" | "BROKEN",
   note: string | null,
+  context?: ModerationContext,
 ): MailMessage {
   const locale = mailLocale(user);
   const t = translator(locale);
@@ -211,7 +225,8 @@ export function linkStatusEmail(
     hasNote: note ? "yes" : "no",
     editUrl,
   });
-  return compose(locale, user.email, t(`link.${key}.subject`, { title: project.title }), text, {
+  return compose(locale, user.email, t(`link.${key}.subject`, { title: project.title }),
+    context ? `${text}\n\n${moderationDetails(locale, context, true)}` : text, {
     cta: { url: editUrl, label: t("cta.openEditor") },
     highlight: [note],
     // Den betroffenen (womöglich schädlichen) Link nicht anklickbar machen.
@@ -220,7 +235,7 @@ export function linkStatusEmail(
 }
 
 /** Sperre eines Kontos mit Begründung und Dauer. */
-export function banEmail(user: MailUser, ban: { reason: string; expires: Date | null; hiddenProjects: number }, appeal: { token: string; until: Date }): MailMessage {
+export function banEmail(user: MailUser, ban: { reason: string; expires: Date | null; hiddenProjects: string[] }, appeal: { token: string; until: Date }, context: ModerationContext): MailMessage {
   const locale = mailLocale(user);
   const t = translator(locale);
   const contactUrl = absoluteUrl(`/${locale}/legal/imprint`);
@@ -228,11 +243,16 @@ export function banEmail(user: MailUser, ban: { reason: string; expires: Date | 
     name: user.name,
     reason: ban.reason,
     duration: ban.expires ? t("ban.until", { until: ban.expires }) : t("ban.permanent"),
-    hidden: ban.hiddenProjects,
+    hidden: ban.hiddenProjects.length,
     contactUrl,
   });
   const appealUrl = absoluteUrl(appealPath(locale, appeal.token));
-  return compose(locale, user.email, t("ban.subject"), `${text}\n\n${t("appealHint", { appealUntil: appeal.until, appealUrl })}`, {
+  const affected = ban.hiddenProjects.length
+    ? `${t("ban.affectedProjects")}\n${ban.hiddenProjects.map((slug) => `- ${absoluteUrl(`/${locale}/mods/${slug}`)}`).join("\n")}`
+    : "";
+  return compose(locale, user.email, t("ban.subject"), [text, affected,
+    t("appealHint", { appealUntil: appeal.until, appealUrl }), moderationDetails(locale, context, false),
+  ].filter(Boolean).join("\n\n"), {
     cta: { url: appealUrl, label: t("cta.appeal") },
     secondary: { url: contactUrl, label: t("cta.contact") },
     highlight: [ban.reason],
@@ -247,6 +267,28 @@ export function reportDismissedEmail(user: MailUser, reportId: string, reason: s
   return compose(locale, user.email, t("reportDismissed.subject"), text, {
     cta: { url: appealUrl, label: t("cta.appeal") }, highlight: [reason],
   });
+}
+
+export function illegalNoticeEmail(user: MailUser, reference: string, result:
+  | { type: "received" }
+  | { type: "resolved"; reason: string; automated: boolean }
+  | { type: "dismissed"; reason: string; automated: boolean; appeal: { token: string; until: Date } },
+): MailMessage {
+  const locale = mailLocale(user);
+  const t = translator(locale);
+  if (result.type === "received") {
+    return compose(locale, user.email, t("illegalNotice.receivedSubject"), t("illegalNotice.receivedBody", { reference }));
+  }
+  const appeal = result.type === "dismissed" ? result.appeal : null;
+  const appealUrl = appeal ? absoluteUrl(appealPath(locale, appeal.token)) : null;
+  const body = t(`illegalNotice.${result.type}Body`, { reference, reason: result.reason });
+  const review = appeal && appealUrl ? t("appealHint", { appealUntil: appeal.until, appealUrl }) : "";
+  return compose(locale, user.email, t(`illegalNotice.${result.type}Subject`), [
+    body,
+    t(result.automated ? "illegalNotice.automationUsed" : "illegalNotice.humanReview"),
+    review,
+    t("illegalNotice.remedies", { contact: absoluteUrl(`/${locale}/legal/imprint`) }),
+  ].filter(Boolean).join("\n\n"), { cta: appealUrl ? { url: appealUrl, label: t("cta.appeal") } : undefined });
 }
 
 export function accountOrReportAppealResultEmail(

@@ -8,6 +8,7 @@ import { AppealForm } from "@/components/appeal/appeal-form";
 import { AuthShell, FormSkeleton } from "@/components/auth/auth-shell";
 import { FormAlert } from "@/components/ui/form";
 import { getClientMessages } from "@/i18n/client-messages";
+import { Link } from "@/i18n/navigation";
 import { canAppeal } from "@/lib/appeals";
 import { getDecisionByAppealToken } from "@/server/data/appeals";
 
@@ -27,6 +28,15 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   );
 }
 
+async function NoticeRemedies() {
+  const t = await getTranslations("IllegalNotice");
+  return (
+    <p className="text-sm text-muted">
+      {t("remedies")} <Link href="/legal/imprint" className="text-accent underline">{t("contact")}</Link>
+    </p>
+  );
+}
+
 async function AppealContent({ searchParams }: Pick<Props, "searchParams">) {
   const locale = await rootLocale();
   const [{ token }, t, format] = await Promise.all([searchParams, getTranslations("Appeal"), getFormatter()]);
@@ -37,6 +47,10 @@ async function AppealContent({ searchParams }: Pick<Props, "searchParams">) {
       <dl className="space-y-4 rounded-lg border border-border bg-surface-2 p-4">
         <Detail label={t("reportReference")}>{decision.id}</Detail>
         <Detail label={t("reportStatus")}>{t(`receiptStatus.${decision.status}`)}</Detail>
+        {decision.publicOutcome ? <Detail label={t("reportOutcome")}>{decision.publicOutcome}</Detail> : null}
+        {decision.legal && decision.publicOutcome ? (
+          <Detail label={t("reportProcessing")}>{t(decision.usedAutomation ? "automationUsed" : "humanReview")} <NoticeRemedies /></Detail>
+        ) : null}
       </dl>
     );
   }
@@ -44,15 +58,17 @@ async function AppealContent({ searchParams }: Pick<Props, "searchParams">) {
   const date = (value: Date) => format.dateTime(value, { dateStyle: "long" });
   const open = canAppeal(decision, new Date());
   const guest = decision.receiptStatus !== undefined;
-  const dismissalActive = !guest || decision.receiptStatus === "DISMISSED";
+  const dismissalActive = decision.reportCanAppeal;
 
   return (
     <div className="space-y-6">
+      {decision.accountUsername ? <p className="text-sm text-muted">{t("accountLinkHint")}</p> : null}
       <dl className="grid gap-4 rounded-lg border border-border bg-surface-2 p-4 sm:grid-cols-2">
         {decision.projectTitle ? <Detail label={t("project")}>{decision.projectTitle}</Detail> : null}
         {decision.accountUsername ? <Detail label={t("account")}>@{decision.accountUsername}</Detail> : null}
         {decision.reportId ? <Detail label={t("reportReference")}>{decision.reportId}</Detail> : null}
         {decision.receiptStatus ? <Detail label={t("reportStatus")}>{t(`receiptStatus.${decision.receiptStatus}`)}</Detail> : null}
+        {decision.publicOutcome ? <Detail label={t("reportOutcome")}>{decision.publicOutcome}</Detail> : null}
         <Detail label={t("decision")}>
           {t(`kind.${decision.kind}`)} · {date(decision.createdAt)}
         </Detail>
@@ -61,6 +77,12 @@ async function AppealContent({ searchParams }: Pick<Props, "searchParams">) {
         </div>
         {decision.appealStatus === "NONE" && dismissalActive ? <Detail label={t("deadline")}>{date(decision.appealUntil)}</Detail> : null}
       </dl>
+      {decision.legal ? (
+        <div className="space-y-2">
+          <p className="text-sm text-muted">{t(decision.usedAutomation ? "automationUsed" : "humanReview")}</p>
+          <NoticeRemedies />
+        </div>
+      ) : null}
 
       {decision.appealStatus === "NONE" ? (
         !dismissalActive ? null : open ? (

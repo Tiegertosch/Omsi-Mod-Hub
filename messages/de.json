@@ -169,7 +169,35 @@
       "OTHER": "Sonstiges"
     }
   },
+  "IllegalNotice": {
+    "title": "Rechtswidrigen Inhalt melden",
+    "intro": "Melde einen konkreten Inhalt im OMSI Mod Hub, den du für rechtswidrig hältst. Dafür brauchst du kein Konto.",
+    "alternative": "Falls du das Formular nicht nutzen kannst, sende dieselben Angaben über die Kontaktstelle im Impressum.",
+    "contact": "Kontaktstelle öffnen",
+    "url": "Genaue URL des Inhalts",
+    "urlHint": "Gib die Adresse im Mod Hub an. Beschreibe unten, welcher Link, Text oder welches Bild auf der Seite betroffen ist.",
+    "explanation": "Warum hältst du den Inhalt für rechtswidrig?",
+    "explanationHint": "Beschreibe den konkreten Inhalt und die Gründe. Bei einem Downloadlink kannst du zusätzlich die genaue Zieladresse nennen.",
+    "anonymous": "Die Meldung betrifft möglicherweise eine Straftat nach Art. 3 bis 7 der Richtlinie 2011/93/EU zum Schutz von Kindern. Ich möchte ohne Name und E-Mail melden.",
+    "name": "Name oder Name der Organisation",
+    "email": "E-Mail-Adresse",
+    "goodFaith": "Ich bin nach bestem Wissen davon überzeugt, dass meine Angaben richtig und vollständig sind.",
+    "privacy": "Datenschutz bei Meldungen",
+    "submit": "Meldung absenden",
+    "submitting": "Wird gesendet …",
+    "received": "Deine Meldung ist eingegangen.",
+    "statusLink": "Privater Statuslink",
+    "saveLink": "Speichere diesen Link, um den Bearbeitungsstand und die Entscheidung abzurufen.",
+    "remedies": "Wenn du Fragen zur Entscheidung hast oder eine Überprüfung möchtest, kannst du die Kontaktstelle mit der Meldungsnummer anschreiben.",
+    "errors": {
+      "validation": "Prüfe die URL im Mod Hub, deine Begründung, die Erklärung und die erforderlichen Kontaktdaten.",
+      "captcha": "Die Sicherheitsprüfung ist fehlgeschlagen. Versuche es erneut.",
+      "rateLimit": "Du hast zu viele Meldungen in kurzer Zeit gesendet. Versuche es später erneut.",
+      "generic": "Die Meldung konnte nicht gespeichert werden. Versuche es erneut oder nutze die Kontaktstelle."
+    }
+  },
   "Report": {
+    "illegalNotice": "Rechtswidrigen Inhalt melden",
     "title": "Problem melden",
     "intro": "Defekter Link, falsche Angaben oder ein Verstoß? Die Meldung geht an das Moderationsteam.",
     "reason": "Grund",
@@ -477,6 +505,16 @@
     "favorites": "Merkliste"
   },
   "Admin": {
+    "moderationContext": {
+      "basis": "Rechtsgrundlage oder Nutzungsregel",
+      "basisHint": "Nenne die einschlägige Rechtsvorschrift oder den Abschnitt der Nutzungsbedingungen und erkläre im Begründungsfeld, warum er hier greift.",
+      "source": "Wie wurde der Inhalt oder Verstoß festgestellt?",
+      "sources": {
+        "own": "Manuelle Prüfung auf eigene Initiative",
+        "notice": "Meldung an die Moderation",
+        "automatedDetection": "Automatische Erkennung mit menschlicher Entscheidung"
+      }
+    },
     "title": "Administration",
     "description": "Überblick über Inhalte, Konten und Meldungen.",
     "navLabel": "Adminbereich",
@@ -548,6 +586,10 @@
       "note": "Interne Notiz (optional)",
       "dismissalReason": "Begründung für die meldende Person",
       "dismissalReasonHint": "Beim Verwerfen erforderlich. Wird mit dem Widerspruchslink per E-Mail verschickt.",
+      "illegalNotice": "Meldung rechtswidriger Inhalte",
+      "publicReason": "Entscheidung und öffentliche Begründung",
+      "publicReasonHint": "Beim Erledigen oder Verwerfen erforderlich. Nenne die getroffene Maßnahme oder den Grund für die Ablehnung. Die meldende Person erhält diesen Text.",
+      "usedAutomation": "Bei der Bearbeitung oder Entscheidungsfindung wurden automatisierte Mittel eingesetzt.",
       "dismissalReasonReceiptHint": "Beim Verwerfen erforderlich. Die meldende Person sieht die Begründung über ihren privaten Statuslink.",
       "noteHint": "Nur für Admins sichtbar. Ein leeres Feld lässt eine vorhandene Notiz unverändert.",
       "actions": {
@@ -971,6 +1013,17 @@
     "openReports": "{count, plural, one {# offene Meldung} other {# offene Meldungen}}"
   },
   "Email": {
+    "moderationDetails": {
+      "basis": "Grundlage der Maßnahme: {basis}",
+      "sources": {
+        "own": "Die Moderation hat den Vorgang auf eigene Initiative geprüft und entschieden.",
+        "notice": "Die Entscheidung wurde nach einer Meldung von der Moderation getroffen.",
+        "automatedDetection": "Automatisierte Mittel haben den Inhalt oder Verstoß erkannt. Die Moderation hat die Entscheidung getroffen."
+      },
+      "scope": "Die Maßnahme gilt im OMSI Mod Hub.",
+      "duration": "Die Maßnahme gilt bis zur Aufhebung.",
+      "remedies": "Für eine Überprüfung kannst du dich an unsere Kontaktstelle wenden: {contact}. Gesetzliche Rechtsbehelfe stehen dir weiterhin offen."
+    },
     "accountExistsSubject": "Du hast bereits ein Konto bei OMSI Mod Hub",
     "accountExistsBody": "Hallo {name},\n\ngerade wollte sich jemand – vermutlich du – mit dieser E-Mail-Adresse bei OMSI Mod Hub registrieren. Für diese Adresse gibt es aber schon ein Konto mit dem Benutzernamen „{username}“.{status, select, unverified {\n\nDein Konto ist noch nicht bestätigt. Melde dich an, dann schicken wir dir einen Bestätigungscode.} other {}}\n\nAnmelden:\n{loginUrl}\n\nPasswort vergessen? Hier kannst du ein neues festlegen:\n{resetUrl}\n\nWenn du das nicht warst, kannst du diese E-Mail ignorieren – an deinem Konto hat sich nichts geändert.",
     "resetSubject": "Passwort zurücksetzen – OMSI Mod Hub",
@@ -1003,6 +1056,7 @@
     "verifyCodeBody": "Hallo {name},\n\ndein Code zur Bestätigung deiner E-Mail-Adresse bei OMSI Mod Hub lautet:\n\n{code}\n\nGib ihn auf der Seite ein, die sich nach der Registrierung geöffnet hat, oder hier:\n\n{url}\n\nDer Code ist {minutes} Minuten gültig. Wenn du dich nicht registriert hast, kannst du diese E-Mail ignorieren.",
     "appealHint": "Du bist mit dieser Entscheidung nicht einverstanden? Du kannst bis zum {appealUntil, date, long} begründet widersprechen. Über den Widerspruch entscheidet ein Mensch, kein automatisches System:\n\n{appealUrl}",
     "ban": {
+      "affectedProjects": "Betroffene Projekte:",
       "subject": "Dein Konto wurde gesperrt – OMSI Mod Hub",
       "body": "Hallo {name},\n\ndein Konto bei OMSI Mod Hub wurde von der Moderation gesperrt ({duration}). Begründung:\n\n{reason}\n\n{hidden, plural, =0 {} one {Dein veröffentlichtes Projekt wurde dabei ausgeblendet.\n\n} other {Deine # veröffentlichten Projekte wurden dabei ausgeblendet.\n\n}}Solange die Sperre besteht, kannst du dich nicht anmelden. Die Entscheidung hat ein Mensch getroffen, kein automatisches System.\n\nFragen zur Sperre kannst du an die Kontaktadresse im Impressum richten:\n\n{contactUrl}",
       "until": "bis zum {until, date, long}",
@@ -1017,6 +1071,17 @@
         "subject": "Widerspruch abgelehnt: {title} – OMSI Mod Hub",
         "body": "Hallo {name},\n\ndein Widerspruch zu deinem Projekt „{title}“ wurde geprüft. Die Entscheidung bleibt bestehen.\n\nBegründung der Moderation:\n\n{note}\n\nUnabhängig davon kannst du dich an eine zertifizierte außergerichtliche Streitbeilegungsstelle wenden oder den Rechtsweg beschreiten.\n\n{url}"
       }
+    },
+    "illegalNotice": {
+      "receivedSubject": "Meldung über rechtswidrigen Inhalt eingegangen",
+      "receivedBody": "Wir haben deine Meldung erhalten. Deine Meldungsnummer ist {reference}. Wir informieren dich über die Entscheidung.",
+      "resolvedSubject": "Entscheidung zu deiner Meldung – Maßnahme getroffen",
+      "resolvedBody": "Zu deiner Meldung {reference} wurde eine Maßnahme getroffen.\n\n{reason}",
+      "dismissedSubject": "Entscheidung zu deiner Meldung – keine Maßnahme",
+      "dismissedBody": "Zu deiner Meldung {reference} wurde keine Maßnahme getroffen.\n\n{reason}",
+      "automationUsed": "Bei der Bearbeitung oder Entscheidungsfindung wurden automatisierte Mittel eingesetzt.",
+      "humanReview": "Die Moderation hat die Meldung geprüft.",
+      "remedies": "Bei Rückfragen oder für eine Überprüfung wende dich mit der Meldungsnummer an unsere Kontaktstelle: {contact}. Gesetzliche Rechtsbehelfe stehen dir weiterhin offen."
     },
     "reportDismissed": {
       "subject": "Deine Meldung wurde verworfen – OMSI Mod Hub",
@@ -1128,8 +1193,13 @@
       "REPORT_DISMISS": "Meldung verworfen"
     },
     "project": "Projekt",
-    "account": "Konto",
+    "account": "Betroffenes Konto",
+    "accountLinkHint": "Dieser Widerspruch gilt für das unten angezeigte Konto. Der private Link legt das Konto fest, unabhängig von deiner Anmeldung im Browser.",
     "reportReference": "Meldungsnummer",
+    "reportOutcome": "Entscheidung zur Meldung",
+    "reportProcessing": "Bearbeitung der Meldung",
+    "automationUsed": "Bei der Bearbeitung oder Entscheidungsfindung wurden automatisierte Mittel eingesetzt.",
+    "humanReview": "Die Moderation hat die Meldung geprüft.",
     "reportStatus": "Bearbeitungsstand",
     "receiptStatus": { "OPEN": "Offen", "IN_REVIEW": "In Bearbeitung", "RESOLVED": "Erledigt", "DISMISSED": "Verworfen" },
     "guestReceived": "Dein Widerspruch ist eingegangen. Das Ergebnis findest du über deinen privaten Statuslink.",

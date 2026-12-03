@@ -70,6 +70,7 @@ export async function getAdminOverview() {
         id: true,
         reason: true,
         description: true,
+        noticeUrl: true,
         createdAt: true,
         reporter: { select: { username: true } },
         project: { select: { slug: true, translations: { select: { locale: true, title: true } } } },
@@ -113,6 +114,8 @@ export async function getReports(status: ReportStatus, locale: string) {
       createdAt: true,
       resolvedAt: true,
       guestReceiptHash: true,
+      noticeUrl: true,
+      publicOutcome: true,
       reporter: { select: { username: true, emailVerified: true, isSample: true } },
       resolvedBy: { select: { username: true } },
       project: {
@@ -132,7 +135,7 @@ export async function getReports(status: ReportStatus, locale: string) {
   return rows.map(({ project, guestReceiptHash, ...row }) => ({
     ...row,
     hasGuestReceipt: guestReceiptHash !== null,
-    project: {
+    project: project ? {
       id: project.id,
       slug: project.slug,
       status: project.status,
@@ -140,7 +143,7 @@ export async function getReports(status: ReportStatus, locale: string) {
       links: flattenModerationLinks(project.versions),
       openReports: project._count.reports,
       title: pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug,
-    },
+    } : null,
   }));
 }
 

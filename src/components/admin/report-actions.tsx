@@ -10,8 +10,8 @@ import { updateReportAction } from "@/server/actions/reports";
 import { useAdminForm } from "./use-admin-form";
 
 /** Bearbeitungsstand einer Meldung ändern, optional mit interner Notiz. */
-export function ReportActions({ reportId, actions, notifyReporter, hasGuestReceipt }: {
-  reportId: string; actions: ReportAction[]; notifyReporter: boolean; hasGuestReceipt: boolean;
+export function ReportActions({ reportId, actions, notifyReporter, hasGuestReceipt, legal }: {
+  reportId: string; actions: ReportAction[]; notifyReporter: boolean; hasGuestReceipt: boolean; legal: boolean;
 }) {
   const { t, formAction, onSubmit, pending, formError, fieldError } = useAdminForm(updateReportAction);
   if (actions.length === 0) return null;
@@ -29,16 +29,22 @@ export function ReportActions({ reportId, actions, notifyReporter, hasGuestRecei
         maxLength={ADMIN_LIMITS.reportNote}
         error={fieldError("note")}
       />
-      {(notifyReporter || hasGuestReceipt) && actions.includes("dismiss") ? (
+      {((notifyReporter || hasGuestReceipt) && actions.includes("dismiss")) || (legal && actions.includes("resolve")) ? (
         <TextAreaField
           id={`report-dismissal-reason-${reportId}`}
           name="dismissalReason"
-          label={t("reports.dismissalReason")}
-          hint={t(notifyReporter ? "reports.dismissalReasonHint" : "reports.dismissalReasonReceiptHint")}
+          label={t(legal ? "reports.publicReason" : "reports.dismissalReason")}
+          hint={t(legal ? "reports.publicReasonHint" : notifyReporter ? "reports.dismissalReasonHint" : "reports.dismissalReasonReceiptHint")}
           rows={2}
           maxLength={PROJECT_LIMITS.moderationNote}
           error={fieldError("dismissalReason")}
         />
+      ) : null}
+      {legal && actions.includes("resolve") ? (
+        <label className="flex items-start gap-2 text-sm text-muted">
+          <input name="usedAutomation" type="checkbox" className="mt-1" />
+          {t("reports.usedAutomation")}
+        </label>
       ) : null}
       <div className="flex flex-wrap gap-2">
         {actions.map((action, index) => (

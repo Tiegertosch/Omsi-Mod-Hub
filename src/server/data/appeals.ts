@@ -23,6 +23,8 @@ export async function getDecisionByAppealToken(rawToken: unknown, locale: string
       id: true,
       kind: true,
       reportId: true,
+      report: { select: { noticeUrl: true, publicOutcome: true, status: true, dismissalDecisionId: true } },
+      usedAutomation: true,
       reason: true,
       createdAt: true,
       appealUntil: true,
@@ -36,10 +38,12 @@ export async function getDecisionByAppealToken(rawToken: unknown, locale: string
     },
   });
   if (!decision) return null;
-  const { project, account, ...rest } = decision;
+  const { project, account, report, ...rest } = decision;
   const projectTitle = project ? pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug : null;
   return {
     type: "decision" as const, ...rest, token, projectTitle, receiptStatus: access.receipt?.status,
+    legal: !!report?.noticeUrl, publicOutcome: report?.status === "RESOLVED" ? report.publicOutcome : null,
+    reportCanAppeal: !report || (report.status === "DISMISSED" && report.dismissalDecisionId === decision.id),
     accountUsername: decision.kind === "ACCOUNT_BAN" ? account?.username : undefined,
   };
 }

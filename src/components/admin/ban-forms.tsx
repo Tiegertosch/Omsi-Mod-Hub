@@ -7,6 +7,7 @@ import { BAN_DURATIONS, type BanDuration } from "@/lib/moderation";
 import { banUserAction, unbanUserAction } from "@/server/actions/users";
 
 import { useAdminForm } from "./use-admin-form";
+import { ModerationContextFields } from "./moderation-context-fields";
 
 export function BanForm({ userId, username }: { userId: string; username: string }) {
   const { t, formAction, onSubmit, pending, formError, fieldError } = useAdminForm(banUserAction);
@@ -18,6 +19,7 @@ export function BanForm({ userId, username }: { userId: string; username: string
       <form action={formAction} onSubmit={onSubmit} className="space-y-3 border-t border-border p-3" noValidate>
         <input type="hidden" name="userId" value={userId} />
         {formError ? <FormAlert tone="error">{formError}</FormAlert> : null}
+        <ModerationContextFields prefix={`ban-${userId}`} fieldError={fieldError} />
         <TextField
           id={`ban-reason-${userId}`}
           name="reason"

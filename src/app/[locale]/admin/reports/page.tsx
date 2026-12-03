@@ -64,80 +64,90 @@ async function ReportsContent({ searchParams }: Pick<Props, "searchParams">) {
         <EmptyState title={t("reports.empty")} />
       ) : (
         <ul className="space-y-4">
-          {reports.map((report) => (
-            <li
-              key={report.id}
-              className="grid gap-4 rounded-[var(--radius-card)] border border-border bg-surface p-5 lg:grid-cols-[minmax(0,1fr)_18rem]"
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone="danger">{reportT(`reasons.${report.reason}`)}</Badge>
-                  <h2 className="font-semibold text-fg">{report.project.title}</h2>
-                  <Badge tone={STATUS_TONES[report.project.status]}>{statusT(report.project.status)}</Badge>
-                  {report.project.openReports > 1 ? (
-                    <Badge tone="warning">{t("reports.moreOpen", { count: report.project.openReports })}</Badge>
+          {reports.map((report) => {
+            const project = report.project;
+            return (
+              <li
+                key={report.id}
+                className="grid gap-4 rounded-[var(--radius-card)] border border-border bg-surface p-5 lg:grid-cols-[minmax(0,1fr)_18rem]"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone="danger">{report.noticeUrl ? t("reports.illegalNotice") : reportT(`reasons.${report.reason}`)}</Badge>
+                    <h2 className="font-semibold text-fg">{project?.title ?? report.id}</h2>
+                    {project ? <Badge tone={STATUS_TONES[project.status]}>{statusT(project.status)}</Badge> : null}
+                    {project && project.openReports > 1 ? (
+                      <Badge tone="warning">{t("reports.moreOpen", { count: project.openReports })}</Badge>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-xs text-subtle">
+                    {t("reports.reportedBy", {
+                      reporter: report.reporter ? `@${report.reporter.username}` : t("guest"),
+                      date: dateTime(report.createdAt),
+                    })}{" "}
+                    {project ? `· ${t("reports.creator", { username: project.creatorUsername })}` : null}
+                  </p>
+                  {report.noticeUrl ? <p className="mt-2 break-all text-sm text-muted">{report.noticeUrl}</p> : null}
+                  {report.description ? (
+                    <blockquote className="mt-3 border-l-2 border-border-strong pl-3 text-sm whitespace-pre-line text-muted">
+                      {report.description}
+                    </blockquote>
+                  ) : (
+                    <p className="mt-3 text-sm text-subtle italic">{t("reports.noDescription")}</p>
+                  )}
+                  {report.resolutionNote ? (
+                    <p className="mt-3 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm text-muted">
+                      <span className="font-medium text-fg">{t("reports.internalNote")}</span> {report.resolutionNote}
+                    </p>
+                  ) : null}
+                  {report.publicOutcome ? (
+                    <p className="mt-3 whitespace-pre-line text-sm text-muted">
+                      <strong>{t("reports.publicReason")}</strong> {report.publicOutcome}
+                    </p>
+                  ) : null}
+                  {report.resolvedAt ? (
+                    <p className="mt-2 text-xs text-subtle">
+                      {t("reports.closedBy", {
+                        admin: report.resolvedBy ? `@${report.resolvedBy.username}` : "–",
+                        date: dateTime(report.resolvedAt),
+                      })}
+                    </p>
+                  ) : null}
+                  {project && project.links.length > 0 ? (
+                    <details className="mt-3">
+                      <summary className="cursor-pointer text-sm font-medium text-fg">
+                        {t("links.title", { count: project.links.length })}
+                      </summary>
+                      <div className="mt-2">
+                        <LinkModeration links={project.links} />
+                      </div>
+                    </details>
+                  ) : null}
+                  {project ? <div className="mt-3 -ml-3 flex flex-wrap gap-1">
+                    <Link
+                      href={`/dashboard/projects/${project.id}/preview`}
+                      className={buttonStyles({ variant: "ghost", size: "sm" })}
+                    >
+                      <Eye aria-hidden className="size-4" />
+                      {t("reports.viewProject")}
+                    </Link>
+                  </div> : null}
+                </div>
+                <div className="space-y-4">
+                  <ReportActions
+                    reportId={report.id}
+                    actions={availableReportActions(report.status)}
+                    notifyReporter={!!report.reporter?.emailVerified && !report.reporter.isSample}
+                    hasGuestReceipt={report.hasGuestReceipt}
+                    legal={!!report.noticeUrl}
+                  />
+                  {project && (project.status === "PUBLISHED" || project.status === "HIDDEN") ? (
+                    <ProjectModeration projectId={project.id} status={project.status} instanceId={report.id} />
                   ) : null}
                 </div>
-                <p className="mt-1 text-xs text-subtle">
-                  {t("reports.reportedBy", {
-                    reporter: report.reporter ? `@${report.reporter.username}` : t("guest"),
-                    date: dateTime(report.createdAt),
-                  })}{" "}
-                  · {t("reports.creator", { username: report.project.creatorUsername })}
-                </p>
-                {report.description ? (
-                  <blockquote className="mt-3 border-l-2 border-border-strong pl-3 text-sm whitespace-pre-line text-muted">
-                    {report.description}
-                  </blockquote>
-                ) : (
-                  <p className="mt-3 text-sm text-subtle italic">{t("reports.noDescription")}</p>
-                )}
-                {report.resolutionNote ? (
-                  <p className="mt-3 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm text-muted">
-                    <span className="font-medium text-fg">{t("reports.internalNote")}</span> {report.resolutionNote}
-                  </p>
-                ) : null}
-                {report.resolvedAt ? (
-                  <p className="mt-2 text-xs text-subtle">
-                    {t("reports.closedBy", {
-                      admin: report.resolvedBy ? `@${report.resolvedBy.username}` : "–",
-                      date: dateTime(report.resolvedAt),
-                    })}
-                  </p>
-                ) : null}
-                {report.project.links.length > 0 ? (
-                  <details className="mt-3">
-                    <summary className="cursor-pointer text-sm font-medium text-fg">
-                      {t("links.title", { count: report.project.links.length })}
-                    </summary>
-                    <div className="mt-2">
-                      <LinkModeration links={report.project.links} />
-                    </div>
-                  </details>
-                ) : null}
-                <div className="mt-3 -ml-3 flex flex-wrap gap-1">
-                  <Link
-                    href={`/dashboard/projects/${report.project.id}/preview`}
-                    className={buttonStyles({ variant: "ghost", size: "sm" })}
-                  >
-                    <Eye aria-hidden className="size-4" />
-                    {t("reports.viewProject")}
-                  </Link>
-                </div>
-              </div>
-              <div className="space-y-4">
-                <ReportActions
-                  reportId={report.id}
-                  actions={availableReportActions(report.status)}
-                  notifyReporter={!!report.reporter?.emailVerified && !report.reporter.isSample}
-                  hasGuestReceipt={report.hasGuestReceipt}
-                />
-                {report.project.status === "PUBLISHED" || report.project.status === "HIDDEN" ? (
-                  <ProjectModeration projectId={report.project.id} status={report.project.status} instanceId={report.id} />
-                ) : null}
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </>

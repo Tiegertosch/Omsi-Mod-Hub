@@ -62,7 +62,7 @@ describe("parseLegalMarkdown", () => {
     expect(sections[15]).toBe("16. Datenschutzbestimmungen zu Einsatz und Verwendung von Hetzner");
     expect(sections[24]).toBe("25. Keine Drittanbieter-Inhalte im Browser");
     expect(sections[25]).toBe("26. Cap-CAPTCHA zum Schutz vor automatisierten Anfragen");
-    expect(sections[26]).toBe("27. Widerspruch gegen Projektmoderationsentscheidungen");
+    expect(sections[26]).toBe("27. Widerspruch gegen Moderationsentscheidungen");
     // Kein Markdown bleibt als Text stehen.
     const text = JSON.stringify(blocks);
     expect(text).not.toContain("**");

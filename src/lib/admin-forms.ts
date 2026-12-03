@@ -127,6 +127,19 @@ export const banFormSchema = z.object({
   hideProjects: z.boolean(),
 });
 
+export const MODERATION_SOURCES = ["own", "notice", "automatedDetection"] as const;
+
+const moderationContextSchema = z.object({
+  basis: requiredText(300),
+  source: z.enum(MODERATION_SOURCES, { error: "required" }),
+});
+
+export function readModerationContext(form: FormData) {
+  return moderationContextSchema.safeParse({ basis: str(form, "basis"), source: str(form, "source") });
+}
+
+export type ModerationContext = z.infer<typeof moderationContextSchema>;
+
 export function readBanForm(formData: FormData) {
   return {
     reason: str(formData, "reason"),

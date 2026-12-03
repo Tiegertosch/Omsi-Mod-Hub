@@ -5,6 +5,7 @@ import {
   becomeCreator,
   createSubmittableProject,
   fillDigits,
+  fillModerationContext,
   germanTexts,
   openEditorTab,
   randomIp,
@@ -186,6 +187,7 @@ test("Zurückweisen mit Begründung und erneutes Einreichen", async ({ page, bro
   await item.getByRole("button", { name: "Zurückweisen" }).click();
   await expect(item.getByText("Dieses Feld ist erforderlich.")).toBeVisible();
   await item.getByLabel("Begründung für den Creator").fill("Bitte Screenshots ergänzen.");
+  await fillModerationContext(item);
   await item.getByRole("button", { name: "Zurückweisen" }).click();
   // Nach der Entscheidung verschwindet das Projekt aus der Liste „In Prüfung“.
   await expect(item).toHaveCount(0);

@@ -59,17 +59,17 @@ export function TermsConsentDialog({
   const [step, setStep] = useState<"notice" | "decline">("notice");
   const [acceptState, acceptAction, accepting] = useActionState(acceptTermsAction, idleState);
   const [declineState, declineAction, declining] = useActionState(declineTermsAction, idleState);
-  const onLegalPage = pathname.startsWith("/legal/");
+  const publicProcedure = pathname.startsWith("/legal/") || pathname === "/report-illegal" || pathname === "/appeal";
 
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    if (onLegalPage) {
+    if (publicProcedure) {
       if (element.open) element.close();
     } else if (!element.open) {
       element.showModal();
     }
-  }, [onLegalPage]);
+  }, [publicProcedure]);
 
   const acceptError = errorText(acceptState, labels.errors);
   const declineError = errorText(declineState, labels.errors);

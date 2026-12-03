@@ -73,9 +73,9 @@ async function AdminContent() {
                 {latestReports.map((item) => (
                   <li key={item.id} className="py-3 text-sm">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="danger">{report(`reasons.${item.reason}`)}</Badge>
+                      <Badge tone="danger">{item.noticeUrl ? t("reports.illegalNotice") : report(`reasons.${item.reason}`)}</Badge>
                       <span className="font-medium text-fg">
-                        {pickTranslation(item.project.translations, locale)?.translation.title ?? item.project.slug}
+                        {item.project ? pickTranslation(item.project.translations, locale)?.translation.title ?? item.project.slug : item.id}
                       </span>
                     </div>
                     {item.description ? <p className="mt-1.5 line-clamp-2 text-muted">{item.description}</p> : null}

@@ -10,6 +10,7 @@ import { LanguageSwitch } from "./site-header";
 export function SiteFooter() {
   const t = useTranslations("Footer");
   const nav = useTranslations("Nav");
+  const notice = useTranslations("IllegalNotice");
 
   const columns = [
     {
@@ -26,6 +27,7 @@ export function SiteFooter() {
         { href: "/legal/imprint", label: t("imprint") },
         { href: "/legal/privacy", label: t("privacy") },
         { href: "/legal/terms", label: t("terms") },
+        { href: "/report-illegal", label: notice("title") },
       ],
     },
   ] as const;

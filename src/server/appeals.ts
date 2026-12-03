@@ -40,10 +40,13 @@ export async function findAppealAccess(db: Prisma.TransactionClient, token: stri
   const receipt = await db.report.findUnique({
     where: { guestReceiptHash: hash },
     select: {
-      id: true, status: true, dismissalDecisionId: true,
+      id: true, status: true, dismissalDecisionId: true, publicOutcome: true, usedAutomation: true, noticeUrl: true,
       decisions: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { id: true } },
     },
   });
   if (!receipt) return null;
-  return { decisionId: receipt.dismissalDecisionId ?? receipt.decisions[0]?.id ?? null, receipt: { id: receipt.id, status: receipt.status } };
+  return {
+    decisionId: receipt.dismissalDecisionId ?? receipt.decisions[0]?.id ?? null,
+    receipt: { id: receipt.id, status: receipt.status, publicOutcome: receipt.publicOutcome, usedAutomation: receipt.usedAutomation, legal: !!receipt.noticeUrl },
+  };
 }
