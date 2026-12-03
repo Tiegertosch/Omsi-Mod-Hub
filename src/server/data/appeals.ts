@@ -34,16 +34,20 @@ export async function getDecisionByAppealToken(rawToken: unknown, locale: string
       resolutionNote: true,
       resolvedAt: true,
       account: { select: { username: true } },
+      comment: { select: { body: true, hiddenDecisionId: true, project: { select: { slug: true, defaultLocale: true, translations: { select: { locale: true, title: true } } } } } },
       project: { select: { slug: true, defaultLocale: true, translations: { select: { locale: true, title: true } } } },
     },
   });
   if (!decision) return null;
-  const { project, account, report, ...rest } = decision;
-  const projectTitle = project ? pickTranslation(project.translations, locale, project.defaultLocale)?.translation.title ?? project.slug : null;
+  const { project, account, report, comment, ...rest } = decision;
+  const targetProject = project ?? comment?.project;
+  const projectTitle = targetProject ? pickTranslation(targetProject.translations, locale, targetProject.defaultLocale)?.translation.title ?? targetProject.slug : null;
   return {
     type: "decision" as const, ...rest, token, projectTitle, receiptStatus: access.receipt?.status,
     legal: !!report?.noticeUrl, publicOutcome: report?.status === "RESOLVED" ? report.publicOutcome : null,
     reportCanAppeal: !report || (report.status === "DISMISSED" && report.dismissalDecisionId === decision.id),
+    commentBody: comment?.body,
+    commentCanAppeal: !comment || comment.hiddenDecisionId === decision.id,
     accountUsername: decision.kind === "ACCOUNT_BAN" ? account?.username : undefined,
   };
 }
@@ -86,13 +90,17 @@ export async function getAppeals(status: AdminAppealStatus, locale: string) {
         id: true, status: true, slug: true, defaultLocale: true, translations: { select: { locale: true, title: true } },
         creator: { select: { username: true } },
       } } } },
+      comment: { select: { body: true, author: { select: { username: true } }, project: { select: {
+        id: true, status: true, slug: true, defaultLocale: true, translations: { select: { locale: true, title: true } },
+      } } } },
     },
   });
-  return rows.map(({ project, report, account, ...row }) => {
-    const targetProject = project ?? report?.project;
+  return rows.map(({ project, report, account, comment, ...row }) => {
+    const targetProject = project ?? report?.project ?? comment?.project;
     return {
       ...row,
-      username: account?.username ?? project?.creator.username ?? null,
+      username: account?.username ?? project?.creator.username ?? comment?.author.username ?? null,
+      commentBody: comment?.body,
       project: targetProject ? {
         id: targetProject.id,
         status: targetProject.status,

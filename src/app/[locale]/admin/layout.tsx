@@ -41,7 +41,7 @@ async function AdminNavigation() {
  * prüft die Admin-Rolle selbst.
  */
 export default async function AdminLayout({ children }: LayoutProps<"/[locale]/admin">) {
-  const messages = await getClientMessages(["Admin", "Review", "Editor", "ProjectStatus"]);
+  const messages = await getClientMessages(["Admin", "Review", "Editor", "ProjectStatus", "Feedback"]);
   return (
     <NextIntlClientProvider messages={messages}>
       <Container className="py-10">

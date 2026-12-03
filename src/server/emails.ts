@@ -6,6 +6,7 @@ import { routing, type AppLocale } from "@/i18n/routing";
 import type { ModerationContext } from "@/lib/admin-forms";
 import { renderEmailHtml, type EmailLayout } from "@/lib/email-html";
 import type { AdminProjectAction } from "@/lib/moderation";
+import { commentPath } from "@/lib/project-feedback";
 import { siteConfig } from "@/lib/site";
 import { pickTranslation } from "@/lib/translation";
 import de from "../../messages/de.json";
@@ -257,6 +258,25 @@ export function banEmail(user: MailUser, ban: { reason: string; expires: Date | 
     secondary: { url: contactUrl, label: t("cta.contact") },
     highlight: [ban.reason],
   });
+}
+
+export function commentHiddenEmail(user: MailUser, projectSlug: string, id: string, reason: string, appeal: { token: string; until: Date }, context: ModerationContext): MailMessage {
+  const locale = mailLocale(user);
+  const t = translator(locale);
+  const appealUrl = absoluteUrl(appealPath(locale, appeal.token));
+  const target = absoluteUrl(`/${locale}${commentPath(projectSlug, id)}`);
+  const body = [t("commentModeration.hiddenBody", { target, reason }),
+    t("appealHint", { appealUntil: appeal.until, appealUrl }), moderationDetails(locale, context, true)].join("\n\n");
+  return compose(locale, user.email, t("commentModeration.hiddenSubject"), body, { cta: { url: appealUrl, label: t("cta.appeal") }, highlight: [reason] });
+}
+
+export function commentAppealResultEmail(user: MailUser, result: { granted: boolean; restored: boolean; note: string }): MailMessage {
+  const locale = mailLocale(user);
+  const t = translator(locale);
+  const key = result.granted ? "granted" : "denied";
+  const status = result.restored ? t("commentModeration.restored") : "";
+  return compose(locale, user.email, t(`otherAppealResult.${key}.subject`),
+    t(`otherAppealResult.${key}.body`, { name: user.name, note: result.note, status }), { highlight: [result.note] });
 }
 
 export function reportDismissedEmail(user: MailUser, reportId: string, reason: string, appeal: { token: string; until: Date }): MailMessage {

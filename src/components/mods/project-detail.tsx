@@ -70,6 +70,7 @@ export async function ProjectDetailView({
   moreFromCreator,
   relations = { requires: [], requiredBy: [], requiredByTotal: 0 },
   favorite,
+  feedback,
   preview = false,
 }: {
   project: ProjectDetail;
@@ -79,6 +80,7 @@ export async function ProjectDetailView({
   relations?: ProjectRelations;
   /** Merken-Knopf (liest die Session, daher von der Seite in Suspense übergeben) */
   favorite?: ReactNode;
+  feedback?: ReactNode;
   /** Vorschau nicht veröffentlichter Projekte: ohne Meldeformular und ohne klickbare Downloads */
   preview?: boolean;
 }) {
@@ -377,6 +379,8 @@ export async function ProjectDetailView({
             {preview ? null : <ReportForm projectId={project.id} projectPath={`/${locale}/mods/${project.slug}`} />}
           </aside>
         </div>
+
+        {feedback}
 
         {moreFromCreator.length > 0 ? (
           <section aria-labelledby="more" className="mt-20">

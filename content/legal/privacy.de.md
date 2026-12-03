@@ -400,7 +400,9 @@ Die Begrenzung auf höchstens eine Versionsbenachrichtigung je Projekt innerhalb
 
 ## **23. Meldungen, Moderation und Verwaltungsprotokolle**
 
-Besucher können Projekte auch ohne Benutzerkonto melden. Dabei werden ein Meldegrund und optional ein Freitext verarbeitet. Wenn eine Meldung von einem angemeldeten Nutzer abgegeben wird, kann sie dessen Konto zugeordnet werden. Moderatoren können interne Notizen zu Meldungen anlegen.
+Für Kommentare speichern wir den Text, Projekt und Konto, das Erstellungsdatum und den letzten Bearbeitungszeitpunkt. Wir zeigen Kommentare mit dem öffentlichen Benutzernamen an. Zu einer Bewertung speichern wir Konto, Projekt und Sternzahl. Öffentlich zeigen wir den Durchschnitt und die Anzahl. Bewertungen und Kommentare werden bei Löschung des verknüpften Kontos oder Projekts aus dem aktiven System entfernt. Einen gemeldeten Kommentartext können wir zur Prüfung in der Meldung speichern. Für solche Kopien gelten die Löschfristen für Meldungen. Wir verarbeiten Angaben zu Kommentaren und Bewertungen zur Bereitstellung dieser Funktionen auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO und zur Moderation und Missbrauchsabwehr auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO, soweit keine gesetzliche Pflicht zur Verarbeitung besteht.
+
+Besucher können Projekte und Kommentare auch ohne Benutzerkonto melden. Dabei werden ein Meldegrund und optional ein Freitext verarbeitet. Wenn eine Meldung von einem angemeldeten Nutzer abgegeben wird, kann sie dessen Konto zugeordnet werden. Moderatoren können interne Notizen zu Meldungen anlegen.
 
 Zum Schutz vor Mailmissbrauch begrenzen wir die Anzahl der Meldungen auch anhand eines Hashs der angegebenen E-Mail-Adresse. Die Zähler werden entsprechend der Frist für Rate-Limit-Einträge aus Abschnitt 10 gelöscht.
 
@@ -439,7 +441,7 @@ Ohne aktiviertes JavaScript können die mit Cap geschützten Formulare nicht abg
 
 ## **27. Widerspruch gegen Moderationsentscheidungen**
 
-Ein begründeter Widerspruch ist gegen die Ausblendung oder Zurückweisung eines Projekts, gegen eine Kontosperre und gegen das Verwerfen einer Meldung möglich. Für bestätigte Konten wird der private Link mit der Entscheidung per E-Mail verschickt. Wer ohne Konto meldet, erhält beim Absenden einen privaten Statuslink und kann darüber bei einer verworfenen Meldung widersprechen. Über Widersprüche entscheidet die Moderation persönlich.
+Ein begründeter Widerspruch ist gegen die Ausblendung oder Zurückweisung eines Projekts, die Ausblendung eines Kommentars, eine Kontosperre oder das Verwerfen einer Meldung möglich. Für bestätigte Konten wird der private Link mit der Entscheidung per E-Mail verschickt. Wer ohne Konto meldet, erhält beim Absenden einen privaten Statuslink und kann darüber bei einer verworfenen Meldung widersprechen. Über Widersprüche entscheidet die Moderation persönlich.
 
 Der Widerspruch kann innerhalb von sechs Monaten ab der ursprünglichen Entscheidung **einmalig und ohne Anmeldung** eingereicht werden. Gespeichert werden die Entscheidungsart, die betroffene Projekt-, Konto- oder Meldungsreferenz, Begründung, Zeitpunkt und Frist. Die dauerhafte Zuordnung privater Status- und Widerspruchslinks erfolgt über SHA-256-Hashes. Beim Widerspruch speichern wir Text und Eingangszeit. Bei der Entscheidung speichern wir Ergebnis, Begründung, Zeitpunkt und Konto-ID des entscheidenden Admins. Wir informieren per E-Mail, wenn uns eine zustellbare Kontaktadresse vorliegt. Das Ergebnis ist auch über den jeweiligen privaten Link abrufbar.
 

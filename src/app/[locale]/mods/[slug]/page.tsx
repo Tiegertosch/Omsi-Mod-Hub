@@ -8,6 +8,7 @@ import { CatalogBody, CatalogHeader } from "@/components/mods/catalog-page";
 import { CatalogSkeleton } from "@/components/mods/catalog-view";
 import { FavoriteButton, FavoriteButtonSkeleton } from "@/components/mods/favorite-button";
 import { ProjectDetailView } from "@/components/mods/project-detail";
+import { ProjectFeedback } from "@/components/mods/project-feedback";
 import { Container } from "@/components/ui/container";
 import { Skeleton } from "@/components/ui/state";
 import { parseCatalogParams } from "@/lib/catalog-params";
@@ -112,6 +113,9 @@ async function SlugContent({ params, searchParams }: Pick<Props, "params" | "sea
       locale={locale}
       moreFromCreator={moreFromCreator}
       relations={relations}
+      feedback={<Suspense fallback={<Skeleton className="mt-12 h-32 w-full rounded-lg" />}>
+        <ProjectFeedback project={{ id: project.id, slug: project.slug, creatorId: project.creator.id }} locale={locale} searchParams={searchParams} />
+      </Suspense>}
       favorite={
         <Suspense fallback={<FavoriteButtonSkeleton />}>
           <FavoriteButton projectId={project.id} slug={project.slug} locale={locale} />

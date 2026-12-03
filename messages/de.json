@@ -196,7 +196,55 @@
       "generic": "Die Meldung konnte nicht gespeichert werden. Versuche es erneut oder nutze die Kontaktstelle."
     }
   },
+  "Feedback": {
+    "title": "Kommentare und Bewertungen",
+    "ratings": "Bewertungen",
+    "comments": "Kommentare",
+    "noRatings": "Noch keine Bewertungen",
+    "summary": "{average} von 5 ({count, plural, one {# Bewertung} other {# Bewertungen}})",
+    "yourRating": "Deine Sternebewertung",
+    "stars": "{count, plural, one {# Stern} other {# Sterne}}",
+    "saveRating": "Bewertung speichern",
+    "removeRating": "Bewertung entfernen",
+    "ratingUpdated": "Deine Bewertung wurde aktualisiert.",
+    "ownProject": "Eigene Projekte kannst du nicht bewerten.",
+    "signInToRate": "Anmelden, um zu bewerten",
+    "signInToComment": "Anmelden, um zu kommentieren",
+    "noComments": "Noch keine Kommentare",
+    "writeComment": "Kommentar schreiben",
+    "publishComment": "Kommentar veröffentlichen",
+    "commentPosted": "Dein Kommentar wurde veröffentlicht.",
+    "editComment": "Kommentar bearbeiten",
+    "editText": "Kommentartext",
+    "saveComment": "Änderung speichern",
+    "commentSaved": "Dein Kommentar wurde aktualisiert.",
+    "deleteComment": "Kommentar löschen",
+    "deleteConfirm": "Möchtest du deinen Kommentar dauerhaft löschen?",
+    "saving": "Wird gespeichert …",
+    "edited": "Bearbeitet",
+    "permalink": "Direktlink zum Kommentar",
+    "reportComment": "Kommentar melden",
+    "reportedComment": "Kommentar zum Zeitpunkt der Meldung",
+    "currentComment": "Aktueller Kommentar",
+    "commentHidden": "Der Kommentar ist ausgeblendet.",
+    "moderateComment": "Kommentar moderieren",
+    "moderationReason": "Begründung für die Person, die kommentiert hat",
+    "hideComment": "Kommentar ausblenden",
+    "previous": "Neuere Kommentare",
+    "next": "Ältere Kommentare",
+    "page": "Seite {current} von {total}",
+    "errors": {
+      "validation": "Prüfe deine Eingaben.",
+      "unauthorized": "Melde dich mit einem bestätigten Konto an.",
+      "terms_required": "Bitte stimme zuerst den geltenden Nutzungsbedingungen zu.",
+      "rate_limit": "Du hast in kurzer Zeit zu viele Aktionen ausgeführt. Versuche es später erneut.",
+      "not_found": "Der Eintrag ist nicht mehr verfügbar.",
+      "own_project": "Eigene Projekte kannst du nicht bewerten."
+    }
+  },
   "Report": {
+    "commentTitle": "Kommentar melden",
+    "commentIntro": "Melde diesen Kommentar, wenn er gegen die Regeln verstößt.",
     "illegalNotice": "Rechtswidrigen Inhalt melden",
     "title": "Problem melden",
     "intro": "Defekter Link, falsche Angaben oder ein Verstoß? Die Meldung geht an das Moderationsteam.",
@@ -675,6 +723,7 @@
       "area": "Bereich",
       "allAreas": "Alle Bereiche",
       "areas": {
+        "comment": "Kommentare",
         "project": "Projekte",
         "report": "Meldungen",
         "user": "Konten",
@@ -706,6 +755,7 @@
       "viewProject": "Projekt ansehen",
       "note": "Begründung (geht per E-Mail an die betroffene Person)",
       "noteHintBan": "Bei Stattgabe wird diese Kontosperre aufgehoben, sofern sie noch aktiv ist. Projektstatus werden einzeln geprüft.",
+      "noteHintComment": "Bei einem erfolgreichen Widerspruch wird der Kommentar wieder eingeblendet.",
       "noteHintReport": "Bei Stattgabe wird die Meldung erneut geöffnet, sofern sie noch aufgrund dieser Entscheidung verworfen ist.",
       "noteHint": "Bei „Stattgeben“ wird das Projekt wieder veröffentlicht, sofern es noch ausgeblendet bzw. zurückgewiesen ist.",
       "grant": "Stattgeben",
@@ -1083,6 +1133,11 @@
       "humanReview": "Die Moderation hat die Meldung geprüft.",
       "remedies": "Bei Rückfragen oder für eine Überprüfung wende dich mit der Meldungsnummer an unsere Kontaktstelle: {contact}. Gesetzliche Rechtsbehelfe stehen dir weiterhin offen."
     },
+    "commentModeration": {
+      "hiddenSubject": "Dein Kommentar wurde ausgeblendet",
+      "hiddenBody": "Wir haben deinen Kommentar ausgeblendet: {target}\n\n{reason}",
+      "restored": "Dein Kommentar ist wieder sichtbar."
+    },
     "reportDismissed": {
       "subject": "Deine Meldung wurde verworfen – OMSI Mod Hub",
       "body": "Hallo {name},\n\ndie Moderation hat deine Meldung ({reportId}) geprüft und verworfen.\n\nBegründung\n\n{reason}"
@@ -1187,6 +1242,7 @@
     "description": "Hier kannst du einer Moderationsentscheidung widersprechen.",
     "invalidLink": "Dieser Link ist ungültig. Nutze bitte den Link aus der E-Mail zur Entscheidung.",
     "kind": {
+      "COMMENT_HIDE": "Kommentar ausgeblendet",
       "PROJECT_HIDE": "Projekt ausgeblendet",
       "PROJECT_REJECT": "Projekt nicht freigegeben",
       "ACCOUNT_BAN": "Konto gesperrt",
@@ -1195,6 +1251,7 @@
     "project": "Projekt",
     "account": "Betroffenes Konto",
     "accountLinkHint": "Dieser Widerspruch gilt für das unten angezeigte Konto. Der private Link legt das Konto fest, unabhängig von deiner Anmeldung im Browser.",
+    "comment": "Kommentar",
     "reportReference": "Meldungsnummer",
     "reportOutcome": "Entscheidung zur Meldung",
     "reportProcessing": "Bearbeitung der Meldung",

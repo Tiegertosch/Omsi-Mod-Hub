@@ -77,6 +77,12 @@ async function AppealsContent({ searchParams }: Pick<Props, "searchParams">) {
                 </p>
                 <h3 className="mt-3 text-xs font-medium tracking-wide text-subtle uppercase">{t("appeals.reason")}</h3>
                 <p className="mt-1 text-sm whitespace-pre-line text-muted">{appeal.reason}</p>
+                {appeal.commentBody ? (
+                  <>
+                    <h3 className="mt-3 text-xs font-medium tracking-wide text-subtle uppercase">{appealT("comment")}</h3>
+                    <blockquote className="mt-1 whitespace-pre-wrap break-words text-sm text-muted">{appeal.commentBody}</blockquote>
+                  </>
+                ) : null}
                 <h3 className="mt-3 text-xs font-medium tracking-wide text-subtle uppercase">{t("appeals.message")}</h3>
                 <blockquote className="mt-1 border-l-2 border-border-strong pl-3 text-sm whitespace-pre-line text-fg">
                   {appeal.appealMessage}

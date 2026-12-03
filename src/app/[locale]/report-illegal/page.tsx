@@ -17,7 +17,8 @@ export async function generateMetadata() {
 
 async function NoticeForm({ searchParams }: Pick<Props, "searchParams">) {
   const { path } = await searchParams;
-  const url = typeof path === "string" && /^\/(?:de|en)\/mods\/[a-z0-9-]+$/.test(path) ? `${siteConfig.url}${path}` : "";
+  const url = typeof path === "string" && /^\/(?:de|en)\/mods\/[a-z0-9-]+(?:\?comment=([a-z0-9]{1,64})#comment-\1)?$/.test(path)
+    ? `${siteConfig.url}${path}` : "";
   return (
     <NextIntlClientProvider messages={await getClientMessages(["IllegalNotice"])}>
       <IllegalNoticeForm initialUrl={url} />

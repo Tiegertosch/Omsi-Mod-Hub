@@ -5,6 +5,7 @@ import { locale as rootLocale } from "next/root-params";
 import { Suspense } from "react";
 
 import { AdminPageHeader, FilterTabs, ListSkeleton } from "@/components/admin/admin-page";
+import { CommentModeration } from "@/components/admin/comment-moderation";
 import { LinkModeration } from "@/components/admin/link-moderation";
 import { ProjectModeration } from "@/components/admin/project-moderation";
 import { ReportActions } from "@/components/admin/report-actions";
@@ -33,13 +34,14 @@ async function ReportsContent({ searchParams }: Pick<Props, "searchParams">) {
   const { status: rawStatus } = await searchParams;
   const status = STATUSES.find((s) => s === rawStatus) ?? "OPEN";
 
-  const [reports, counts, t, reportT, statusT, format] = await Promise.all([
+  const [reports, counts, t, reportT, statusT, format, feedbackT] = await Promise.all([
     getReports(status, locale),
     countReportsByStatus(),
     getTranslations("Admin"),
     getTranslations("Report"),
     getTranslations("ProjectStatus"),
     getFormatter(),
+    getTranslations("Feedback"),
   ]);
   const dateTime = (date: Date) => format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
 
@@ -88,6 +90,16 @@ async function ReportsContent({ searchParams }: Pick<Props, "searchParams">) {
                     {project ? `· ${t("reports.creator", { username: project.creatorUsername })}` : null}
                   </p>
                   {report.noticeUrl ? <p className="mt-2 break-all text-sm text-muted">{report.noticeUrl}</p> : null}
+                  {report.commentSnapshot ? (
+                    <div className="mt-3 space-y-2 rounded-lg border border-border bg-surface-2 p-3 text-sm text-muted">
+                      <p className="font-medium text-fg">{feedbackT("reportedComment")}</p>
+                      <p className="whitespace-pre-wrap break-words">{report.commentSnapshot}</p>
+                      {report.comment && report.comment.body !== report.commentSnapshot ? (
+                        <><p className="font-medium text-fg">{feedbackT("currentComment")}</p><p className="whitespace-pre-wrap break-words">{report.comment.body}</p></>
+                      ) : null}
+                      {report.comment?.hiddenDecisionId ? <p>{feedbackT("commentHidden")}</p> : null}
+                    </div>
+                  ) : null}
                   {report.description ? (
                     <blockquote className="mt-3 border-l-2 border-border-strong pl-3 text-sm whitespace-pre-line text-muted">
                       {report.description}
@@ -113,7 +125,7 @@ async function ReportsContent({ searchParams }: Pick<Props, "searchParams">) {
                       })}
                     </p>
                   ) : null}
-                  {project && project.links.length > 0 ? (
+                  {!report.commentSnapshot && project && project.links.length > 0 ? (
                     <details className="mt-3">
                       <summary className="cursor-pointer text-sm font-medium text-fg">
                         {t("links.title", { count: project.links.length })}
@@ -141,7 +153,10 @@ async function ReportsContent({ searchParams }: Pick<Props, "searchParams">) {
                     hasGuestReceipt={report.hasGuestReceipt}
                     legal={!!report.noticeUrl}
                   />
-                  {project && (project.status === "PUBLISHED" || project.status === "HIDDEN") ? (
+                  {report.comment && !report.comment.hiddenDecisionId ? (
+                    <CommentModeration commentId={report.comment.id} revision={report.comment.editedAt?.toISOString() ?? ""} instanceId={report.id} />
+                  ) : null}
+                  {!report.commentSnapshot && project && (project.status === "PUBLISHED" || project.status === "HIDDEN") ? (
                     <ProjectModeration projectId={project.id} status={project.status} instanceId={report.id} />
                   ) : null}
                 </div>

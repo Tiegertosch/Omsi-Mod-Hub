@@ -116,6 +116,8 @@ export async function getReports(status: ReportStatus, locale: string) {
       guestReceiptHash: true,
       noticeUrl: true,
       publicOutcome: true,
+      commentSnapshot: true,
+      comment: { select: { id: true, hiddenDecisionId: true, body: true, editedAt: true } },
       reporter: { select: { username: true, emailVerified: true, isSample: true } },
       resolvedBy: { select: { username: true } },
       project: {

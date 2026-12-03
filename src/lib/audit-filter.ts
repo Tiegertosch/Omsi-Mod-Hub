@@ -6,6 +6,7 @@
 export const AUDIT_AREAS = {
   project: "Project",
   report: "Report",
+  comment: "ProjectComment",
   user: "User",
   link: "ExternalLink",
   category: "Category",

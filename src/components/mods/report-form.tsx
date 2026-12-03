@@ -2,7 +2,7 @@
 
 import { Flag } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useCaptcha } from "@/components/ui/captcha";
@@ -28,18 +28,20 @@ const ERROR_KEYS = {
   generic: "errorGeneric",
 } as const;
 
-export function ReportForm({ projectId, projectPath }: { projectId: string; projectPath: string }) {
+export function ReportForm({ projectId, projectPath, commentId }: { projectId: string; projectPath: string; commentId?: string }) {
   const t = useTranslations("Report");
   const [state, formAction, pending] = useActionState<ReportFormState, FormData>(reportProject, {
     status: "idle",
   });
   const captcha = useCaptcha("report");
+  const fieldId = useId();
+  const reasons = commentId ? REASONS.filter((reason) => !["BROKEN_LINK", "WRONG_INFORMATION"].includes(reason)) : REASONS;
 
   return (
-    <details className="group rounded-[var(--radius-card)] border border-border bg-surface">
+    <details open={commentId ? true : undefined} className="group rounded-[var(--radius-card)] border border-border bg-surface">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
         <Flag aria-hidden className="size-4" />
-        {t("title")}
+        {t(commentId ? "commentTitle" : "title")}
       </summary>
 
       <div className="border-t border-border px-4 pt-3 pb-4">
@@ -59,8 +61,9 @@ export function ReportForm({ projectId, projectPath }: { projectId: string; proj
           </div>
         ) : (
           <form action={formAction} className="space-y-4">
-            <p className="text-sm text-muted">{t("intro")}</p>
+            <p className="text-sm text-muted">{t(commentId ? "commentIntro" : "intro")}</p>
             <input type="hidden" name="projectId" value={projectId} />
+            {commentId ? <input type="hidden" name="commentId" value={commentId} /> : null}
 
             {/* Honeypot gegen Spam-Bots – für Menschen unsichtbar */}
             <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
@@ -71,11 +74,11 @@ export function ReportForm({ projectId, projectPath }: { projectId: string; proj
             </div>
 
             <div>
-              <label htmlFor="report-reason" className="mb-1.5 block text-sm font-medium text-fg">
+              <label htmlFor={`${fieldId}-reason`} className="mb-1.5 block text-sm font-medium text-fg">
                 {t("reason")}
               </label>
               <select
-                id="report-reason"
+                id={`${fieldId}-reason`}
                 name="reason"
                 required
                 defaultValue=""
@@ -84,7 +87,7 @@ export function ReportForm({ projectId, projectPath }: { projectId: string; proj
                 <option value="" disabled>
                   —
                 </option>
-                {REASONS.map((reason) => (
+                {reasons.map((reason) => (
                   <option key={reason} value={reason}>
                     {t(`reasons.${reason}`)}
                   </option>
@@ -93,18 +96,18 @@ export function ReportForm({ projectId, projectPath }: { projectId: string; proj
             </div>
 
             <div>
-              <label htmlFor="report-description" className="mb-1.5 block text-sm font-medium text-fg">
+              <label htmlFor={`${fieldId}-description`} className="mb-1.5 block text-sm font-medium text-fg">
                 {t("description")}
               </label>
               <textarea
-                id="report-description"
+                id={`${fieldId}-description`}
                 name="description"
                 rows={4}
                 maxLength={2000}
-                aria-describedby="report-description-hint"
+                aria-describedby={`${fieldId}-hint`}
                 className="w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none"
               />
-              <p id="report-description-hint" className="mt-1 text-xs text-subtle">
+              <p id={`${fieldId}-hint`} className="mt-1 text-xs text-subtle">
                 {t("descriptionHint")}
               </p>
             </div>

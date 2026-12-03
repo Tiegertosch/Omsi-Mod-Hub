@@ -196,7 +196,55 @@
       "generic": "Your notice could not be saved. Try again or use the point of contact."
     }
   },
+  "Feedback": {
+    "title": "Comments and ratings",
+    "ratings": "Ratings",
+    "comments": "Comments",
+    "noRatings": "No ratings yet",
+    "summary": "{average} out of 5 ({count, plural, one {# rating} other {# ratings}})",
+    "yourRating": "Your star rating",
+    "stars": "{count, plural, one {# star} other {# stars}}",
+    "saveRating": "Save rating",
+    "removeRating": "Remove rating",
+    "ratingUpdated": "Your rating was updated.",
+    "ownProject": "You cannot rate your own projects.",
+    "signInToRate": "Sign in to rate",
+    "signInToComment": "Sign in to comment",
+    "noComments": "No comments yet",
+    "writeComment": "Write a comment",
+    "publishComment": "Post comment",
+    "commentPosted": "Your comment was posted.",
+    "editComment": "Edit comment",
+    "editText": "Comment text",
+    "saveComment": "Save changes",
+    "commentSaved": "Your comment was updated.",
+    "deleteComment": "Delete comment",
+    "deleteConfirm": "Do you want to delete your comment permanently?",
+    "saving": "Saving …",
+    "edited": "Edited",
+    "permalink": "Direct link to comment",
+    "reportComment": "Report comment",
+    "reportedComment": "Comment at the time of the report",
+    "currentComment": "Current comment",
+    "commentHidden": "The comment is hidden.",
+    "moderateComment": "Moderate comment",
+    "moderationReason": "Reason for the author of the comment",
+    "hideComment": "Hide comment",
+    "previous": "Newer comments",
+    "next": "Older comments",
+    "page": "Page {current} of {total}",
+    "errors": {
+      "validation": "Check your input.",
+      "unauthorized": "Sign in with a verified account.",
+      "terms_required": "Please accept the current terms of use first.",
+      "rate_limit": "You have taken too many actions in a short time. Try again later.",
+      "not_found": "This item is no longer available.",
+      "own_project": "You cannot rate your own projects."
+    }
+  },
   "Report": {
+    "commentTitle": "Report comment",
+    "commentIntro": "Report this comment if it breaks the rules.",
     "illegalNotice": "Report illegal content",
     "title": "Report a problem",
     "intro": "Broken link, wrong information or a violation? Your report goes to the moderation team.",
@@ -675,6 +723,7 @@
       "area": "Area",
       "allAreas": "All areas",
       "areas": {
+        "comment": "Comments",
         "project": "Projects",
         "report": "Reports",
         "user": "Accounts",
@@ -706,6 +755,7 @@
       "viewProject": "View project",
       "note": "Reasoning (sent to the affected person by email)",
       "noteHintBan": "Granting lifts this account ban if it is still active. Project statuses are reviewed individually.",
+      "noteHintComment": "Granting this appeal makes the comment visible again.",
       "noteHintReport": "Granting reopens the report if it is still dismissed under this decision.",
       "noteHint": "“Grant” publishes the project again if it is still hidden or rejected.",
       "grant": "Grant",
@@ -1083,6 +1133,11 @@
       "humanReview": "A moderator reviewed the notice.",
       "remedies": "For questions or to request a review, quote your reference when contacting us: {contact}. Any legal remedies remain available."
     },
+    "commentModeration": {
+      "hiddenSubject": "Your comment was hidden",
+      "hiddenBody": "We hid your comment: {target}\n\n{reason}",
+      "restored": "Your comment is visible again."
+    },
     "reportDismissed": {
       "subject": "Your report was dismissed – OMSI Mod Hub",
       "body": "Hello {name},\n\nthe moderation team reviewed and dismissed your report ({reportId}).\n\nReason\n\n{reason}"
@@ -1187,6 +1242,7 @@
     "description": "Here you can appeal a moderation decision.",
     "invalidLink": "This link is invalid. Please use the link from the email about the decision.",
     "kind": {
+      "COMMENT_HIDE": "Comment hidden",
       "PROJECT_HIDE": "Project hidden",
       "PROJECT_REJECT": "Project not approved",
       "ACCOUNT_BAN": "Account banned",
@@ -1195,6 +1251,7 @@
     "project": "Project",
     "account": "Affected account",
     "accountLinkHint": "This appeal is for the account shown below. The private link determines the account, regardless of which account is signed in to your browser.",
+    "comment": "Comment",
     "reportReference": "Report reference",
     "reportOutcome": "Decision on the notice",
     "reportProcessing": "Processing of the notice",

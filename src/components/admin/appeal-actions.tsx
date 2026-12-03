@@ -20,7 +20,7 @@ export function AppealActions({ decisionId, kind }: { decisionId: string; kind: 
         id={`appeal-note-${decisionId}`}
         name="note"
         label={t("appeals.note")}
-        hint={t(kind === "ACCOUNT_BAN" ? "appeals.noteHintBan" : kind === "REPORT_DISMISS" ? "appeals.noteHintReport" : "appeals.noteHint")}
+        hint={t(kind === "ACCOUNT_BAN" ? "appeals.noteHintBan" : kind === "REPORT_DISMISS" ? "appeals.noteHintReport" : kind === "COMMENT_HIDE" ? "appeals.noteHintComment" : "appeals.noteHint")}
         rows={3}
         required
         maxLength={APPEAL_NOTE_MAX}

@@ -24,7 +24,8 @@ export function appealPath(locale: string, token: string): string {
   return `/${locale}/appeal?token=${token}`;
 }
 
-export function appealAuditTarget(decision: { projectId: string | null; accountId: string | null; reportId: string | null }) {
+export function appealAuditTarget(decision: { projectId: string | null; accountId: string | null; reportId: string | null; commentId: string | null }) {
+  if (decision.commentId) return { entityType: "ProjectComment", entityId: decision.commentId };
   if (decision.reportId) return { entityType: "Report", entityId: decision.reportId };
   if (decision.projectId) return { entityType: "Project", entityId: decision.projectId };
   if (decision.accountId) return { entityType: "User", entityId: decision.accountId };

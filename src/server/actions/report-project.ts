@@ -18,6 +18,7 @@ export type ReportFormState =
 
 const reportSchema = z.object({
   projectId: z.string().min(1).max(64),
+  commentId: z.string().min(1).max(64).nullable(),
   reason: z.enum(ReportReason),
   description: z
     .string()
@@ -34,6 +35,7 @@ const REPORT_WINDOW_MS = 10 * 60 * 1000;
 export async function reportProject(_prev: ReportFormState, formData: FormData): Promise<ReportFormState> {
   const parsed = reportSchema.safeParse({
     projectId: formData.get("projectId") ?? "",
+    commentId: formData.get("commentId"),
     reason: formData.get("reason") ?? "",
     description: formData.get("description") ?? "",
     website: formData.get("website") ?? "",
@@ -61,6 +63,14 @@ export async function reportProject(_prev: ReportFormState, formData: FormData):
     // Gäste dürfen melden; ein angemeldetes Konto braucht die Zustimmung zu den Nutzungsbedingungen.
     const reporter = await getCurrentUser();
     if (reporter && needsTermsConsent(reporter.termsVersion)) return { status: "error", code: "terms_required" };
+    const comment = parsed.data.commentId ? await db.projectComment.findFirst({
+      where: { id: parsed.data.commentId, projectId: project.id, hiddenDecisionId: null },
+      select: { id: true, authorId: true, body: true },
+    }) : null;
+    if (parsed.data.commentId && !comment) return { status: "error", code: "not_found" };
+    if (comment && (comment.authorId === reporter?.id || ["BROKEN_LINK", "WRONG_INFORMATION"].includes(parsed.data.reason))) {
+      return { status: "error", code: "validation" };
+    }
     const receipt = reporter ? null : newAppealToken();
     await db.report.create({
       data: {
@@ -69,6 +79,8 @@ export async function reportProject(_prev: ReportFormState, formData: FormData):
         guestReceiptHash: receipt?.hash,
         reason: parsed.data.reason,
         description: parsed.data.description,
+        commentId: comment?.id,
+        commentSnapshot: comment?.body,
       },
     });
     return { status: "success", receiptToken: receipt?.token };

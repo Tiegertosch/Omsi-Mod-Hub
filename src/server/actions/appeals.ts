@@ -16,7 +16,7 @@ import type { FormState } from "@/lib/form-state";
 import { pickTranslation } from "@/lib/translation";
 import { adminActor, adminFail, adminIdSchema, type AdminState } from "@/server/admin-action";
 import { appealAuditTarget, findAppealAccess } from "@/server/appeals";
-import { accountOrReportAppealResultEmail, appealResultEmail } from "@/server/emails";
+import { accountOrReportAppealResultEmail, appealResultEmail, commentAppealResultEmail } from "@/server/emails";
 import { sendMailInBackground } from "@/server/mail";
 import { kickMailOutbox, persistMails } from "@/server/mail-outbox";
 import { creatorChanged, projectsChanged } from "@/server/public-cache";
@@ -59,7 +59,7 @@ export async function submitAppealAction(_prev: AppealFormState, formData: FormD
     if (!access?.decisionId || access.decisionId !== expected.data) return "invalid_link" as const;
     const decision = await tx.moderationDecision.findUnique({
       where: { id: access.decisionId },
-      select: { id: true, projectId: true, accountId: true, reportId: true },
+      select: { id: true, projectId: true, accountId: true, reportId: true, commentId: true },
     });
     if (!decision) return "invalid_link" as const;
     // Bedingt: nur ohne bisherigen Widerspruch und innerhalb der Frist.
@@ -67,6 +67,7 @@ export async function submitAppealAction(_prev: AppealFormState, formData: FormD
       where: {
         id: decision.id, appealStatus: "NONE", appealUntil: { gt: now },
         ...(decision.reportId ? { report: { status: "DISMISSED", dismissalDecisionId: decision.id } } : {}),
+        ...(decision.commentId ? { comment: { hiddenDecisionId: decision.id } } : {}),
       },
       data: { appealStatus: "OPEN", appealMessage: message.data, appealedAt: now },
     });
@@ -113,6 +114,8 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
       projectId: true,
       accountId: true,
       reportId: true,
+      commentId: true,
+      comment: { select: { author: { select: { email: true, emailVerified: true, isSample: true, name: true, preferredLocale: true } } } },
       report: { select: { noticeEmail: true, noticeName: true, noticeLocale: true } },
       appealStatus: true,
       account: { select: { email: true, emailVerified: true, name: true, preferredLocale: true, isSample: true, username: true } },
@@ -131,6 +134,7 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
   if (!record) return adminFail("not_found");
   if (record.appealStatus !== "OPEN") return adminFail("invalid_transition");
   const project = record.project;
+  const commentAuthor = record.comment?.author;
   const noticeRecipient = record.report?.noticeEmail && record.report.noticeName
     ? { email: record.report.noticeEmail, name: record.report.noticeName, preferredLocale: record.report.noticeLocale } : null;
 
@@ -169,6 +173,12 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
       });
       restored = result.count > 0;
     }
+    if (decision === "grant" && record.kind === "COMMENT_HIDE" && record.commentId) {
+      const result = await tx.projectComment.updateMany({
+        where: { id: record.commentId, hiddenDecisionId: record.id }, data: { hiddenDecisionId: null },
+      });
+      restored = result.count > 0;
+    }
     await tx.auditLog.create({
       data: {
         actorId: actor.admin.id,
@@ -181,6 +191,9 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
       await persistMails(tx, [accountOrReportAppealResultEmail(noticeRecipient, "REPORT_DISMISS", {
         granted: decision === "grant", restored, note: note.data,
       })]);
+    }
+    if (commentAuthor?.emailVerified && !commentAuthor.isSample) {
+      await persistMails(tx, [commentAppealResultEmail(commentAuthor, { granted: decision === "grant", restored, note: note.data })]);
     }
     return { restored };
   });
@@ -203,7 +216,7 @@ export async function resolveAppealAction(_prev: AdminState, formData: FormData)
       granted: decision === "grant", restored: outcome.restored, note: note.data,
     }));
   }
-  if (noticeRecipient) kickMailOutbox();
+  if (noticeRecipient || commentAuthor?.emailVerified) kickMailOutbox();
 
   if (outcome.restored && project) projectsChanged([project.slug]);
   if (outcome.restored && record.kind === "ACCOUNT_BAN" && record.account) creatorChanged(record.account.username);

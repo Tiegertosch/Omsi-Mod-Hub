@@ -307,7 +307,9 @@ The six-hour limit of one version-update email per project uses only the project
 
 ## **23. Reports, moderation and administrative logs**
 
-Visitors can report projects even without an account. A report includes a reason and may include optional free text. If a report is submitted by a logged-in user, it may be associated with that user’s account. Moderators may add internal notes to reports.
+For comments, we store the text, project and account references, creation date and latest edit time. We display comments with the public username. For ratings, we store the account, project and number of stars. We display the average and count publicly. Ratings and comments are removed from the active system when the linked account or project is deleted. A report can retain a copy of the reported comment for review. The report retention periods apply to these copies. We process comment and rating data to provide those features under Article 6(1)(b) GDPR, and for moderation and misuse prevention under Article 6(1)(f) GDPR where processing is not required by law.
+
+Visitors can report projects and comments even without an account. A report includes a reason and may include optional free text. If a report is submitted by a logged-in user, it may be associated with that user’s account. Moderators may add internal notes to reports.
 
 To prevent email abuse, the submission form also limits the number of notices per hashed destination email address. These counters are deleted under the rate-limit retention period in Section 10.
 
@@ -346,7 +348,7 @@ Without JavaScript, the Cap-protected forms cannot be submitted. Other pages and
 
 ## **27. Appeals against moderation decisions**
 
-You can submit a reasoned appeal against a decision to hide or reject a project, suspend an account or dismiss a report. A private link is emailed with the decision for verified accounts. People who report without an account receive a private status link on submission and can use it to appeal a dismissal. A moderator decides appeals.
+You can submit a reasoned appeal against a decision to hide or reject a project, hide a comment, suspend an account or dismiss a report. A private link is emailed with the decision for verified accounts. People who report without an account receive a private status link on submission and can use it to appeal a dismissal. A moderator decides appeals.
 
 You can appeal **once, without signing in**, within six months of the original decision. We store the decision type, the reference to the project, account or report, the reason, the time of the decision and the deadline. We use SHA-256 hashes to store the association for private status and appeal links. When an appeal is submitted, we store its text and submission time. We also store the outcome, explanation, time of the decision and the deciding administrator’s account ID. We notify you by email when we have a contact address we can use. You can also view the outcome using the relevant private link.
 

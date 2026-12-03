@@ -58,7 +58,7 @@ async function AppealContent({ searchParams }: Pick<Props, "searchParams">) {
   const date = (value: Date) => format.dateTime(value, { dateStyle: "long" });
   const open = canAppeal(decision, new Date());
   const guest = decision.receiptStatus !== undefined;
-  const dismissalActive = decision.reportCanAppeal;
+  const dismissalActive = decision.reportCanAppeal && decision.commentCanAppeal;
 
   return (
     <div className="space-y-6">
@@ -66,6 +66,7 @@ async function AppealContent({ searchParams }: Pick<Props, "searchParams">) {
       <dl className="grid gap-4 rounded-lg border border-border bg-surface-2 p-4 sm:grid-cols-2">
         {decision.projectTitle ? <Detail label={t("project")}>{decision.projectTitle}</Detail> : null}
         {decision.accountUsername ? <Detail label={t("account")}>@{decision.accountUsername}</Detail> : null}
+        {decision.commentBody ? <Detail label={t("comment")}>{decision.commentBody}</Detail> : null}
         {decision.reportId ? <Detail label={t("reportReference")}>{decision.reportId}</Detail> : null}
         {decision.receiptStatus ? <Detail label={t("reportStatus")}>{t(`receiptStatus.${decision.receiptStatus}`)}</Detail> : null}
         {decision.publicOutcome ? <Detail label={t("reportOutcome")}>{decision.publicOutcome}</Detail> : null}
