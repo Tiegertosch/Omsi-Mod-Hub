@@ -9,6 +9,7 @@ import { Notice } from "@/components/ui/state";
 import { Link } from "@/i18n/navigation";
 import { externalHost, isSafeImageSrc } from "@/lib/external-url";
 import { pickTranslation } from "@/lib/translation";
+import { cn } from "@/lib/utils";
 import type { ProjectCard, ProjectDetail, ProjectRelations } from "@/server/data/projects";
 import { toTagView } from "@/server/data/tags";
 
@@ -63,6 +64,7 @@ function Fact({
 
 /** Bis zu dieser Länge steht die Lizenz rechtsbündig neben der Bezeichnung. */
 const SHORT_LICENSE = 24;
+export type ProjectSection = "description" | "changelog" | "feedback";
 
 export async function ProjectDetailView({
   project,
@@ -71,6 +73,7 @@ export async function ProjectDetailView({
   relations = { requires: [], requiredBy: [], requiredByTotal: 0 },
   favorite,
   feedback,
+  section,
   preview = false,
 }: {
   project: ProjectDetail;
@@ -81,6 +84,7 @@ export async function ProjectDetailView({
   /** Merken-Knopf (liest die Session, daher von der Seite in Suspense übergeben) */
   favorite?: ReactNode;
   feedback?: ReactNode;
+  section?: ProjectSection;
   /** Vorschau nicht veröffentlichter Projekte: ohne Meldeformular und ohne klickbare Downloads */
   preview?: boolean;
 }) {
@@ -99,6 +103,11 @@ export async function ProjectDetailView({
   const categoryName = pickTranslation(project.category.translations, locale, "en")?.translation.name ?? project.category.slug;
   const creatorName = project.creator.creatorProfile?.displayName ?? project.creator.username;
   const currentVersion = project.versions[0] ?? null;
+  const activeSection = section === "changelog" && !currentVersion ? "description" : section;
+  const showDescription = !activeSection || activeSection === "description";
+  const sections: { id: ProjectSection; label: string }[] = [{ id: "description", label: t("description") }];
+  if (currentVersion) sections.push({ id: "changelog", label: t("changelog") });
+  if (feedback) sections.push({ id: "feedback", label: t("feedbackTab") });
   const sourceHost = project.sourceUrl ? externalHost(project.sourceUrl) : null;
   const formatDate = (date: Date) => format.dateTime(date, { dateStyle: "long" });
   // Titelbild zuerst, dann die Screenshots; Vorschaukarten zeigen weiterhin nur das Titelbild.
@@ -174,78 +183,103 @@ export async function ProjectDetailView({
           </Notice>
         ) : null}
 
+        {activeSection && sections.length > 1 ? (
+          <nav
+            id="project-sections"
+            aria-label={t("sectionsLabel")}
+            className={cn("mb-6 grid scroll-mt-20 gap-1 border-b border-border sm:flex sm:gap-2",
+              sections.length === 3 ? "grid-cols-3" : "grid-cols-2")}
+          >
+            {sections.map(({ id, label }) => (
+              <Link
+                key={id}
+                href={{ pathname: `/mods/${project.slug}`, query: id === "description" ? {} : { tab: id }, hash: "project-sections" }}
+                aria-current={activeSection === id ? "page" : undefined}
+                className={cn("-mb-px inline-flex min-h-11 items-center justify-center rounded-t-lg border-b-2 px-1.5 py-2 text-center text-sm font-medium hover:bg-surface-2 sm:px-4",
+                  activeSection === id ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg")}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
+
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 space-y-8">
-            {slides.length > 0 ? (
-              <MediaCarousel
-                slides={slides}
-                sizes="(min-width: 1024px) 860px, 100vw"
-                labels={{
-                  carousel: t("carousel"),
-                  media: t("media"),
-                  slide: t("slide"),
-                  previous: t("previousImage"),
-                  next: t("nextImage"),
-                  thumbnails: t("thumbnails"),
-                  slideOf: slides.map((_, index) => t("slideOf", { index: index + 1, total: slides.length })),
-                  show: slides.map((_, index) => t("showImage", { index: index + 1, total: slides.length })),
-                }}
-              />
-            ) : (
-              <ProjectCover
-                src={null}
-                alt={title}
-                sizes="(min-width: 1024px) 860px, 100vw"
-                className="rounded-[var(--radius-card)] border border-border"
-              />
-            )}
+            {showDescription ? (
+              <div className="space-y-8">
+                {slides.length > 0 ? (
+                  <MediaCarousel
+                    slides={slides}
+                    sizes="(min-width: 1024px) 860px, 100vw"
+                    labels={{
+                      carousel: t("carousel"),
+                      media: t("media"),
+                      slide: t("slide"),
+                      previous: t("previousImage"),
+                      next: t("nextImage"),
+                      thumbnails: t("thumbnails"),
+                      slideOf: slides.map((_, index) => t("slideOf", { index: index + 1, total: slides.length })),
+                      show: slides.map((_, index) => t("showImage", { index: index + 1, total: slides.length })),
+                    }}
+                  />
+                ) : (
+                  <ProjectCover
+                    src={null}
+                    alt={title}
+                    sizes="(min-width: 1024px) 860px, 100vw"
+                    className="rounded-[var(--radius-card)] border border-border"
+                  />
+                )}
 
-            {text?.description ? (
-              <Section id="description" title={t("description")}>
-                <RichText text={text.description} lang={contentLang} />
-              </Section>
-            ) : null}
-
-            {project.requirements.length > 0 || relations.requires.length > 0 ? (
-              <Section id="requirements" title={t("requirements")}>
-                <div className="space-y-4">
-                  {relations.requires.length > 0 ? (
-                    <div>
-                      <h3 className="mb-2 text-sm font-semibold text-muted">{t("requiresInHub")}</h3>
-                      <RelatedProjectList projects={relations.requires} label={t("requiresInHub")} />
-                    </div>
-                  ) : null}
-                  {project.requirements.length > 0 ? (
-                    <div>
-                      {relations.requires.length > 0 ? (
-                        <h3 className="mb-2 text-sm font-semibold text-muted">{t("requiresElsewhere")}</h3>
-                      ) : null}
-                      <RequirementList requirements={project.requirements} />
-                    </div>
-                  ) : null}
-                </div>
-              </Section>
-            ) : null}
-
-            {text?.installation ? (
-              <Section id="installation" title={t("installation")}>
-                <RichText text={text.installation} lang={contentLang} />
-              </Section>
-            ) : null}
-
-            {relations.requiredBy.length > 0 ? (
-              <Section id="required-by" title={t("requiredBy")}>
-                <p className="mb-3 text-sm text-muted">{t("requiredByIntro", { count: relations.requiredByTotal })}</p>
-                <RelatedProjectList projects={relations.requiredBy} label={t("requiredBy")} />
-                {relations.requiredByTotal > relations.requiredBy.length ? (
-                  <p className="mt-3 text-sm text-subtle">
-                    {t("requiredByMore", { count: relations.requiredByTotal - relations.requiredBy.length })}
-                  </p>
+                {text?.description ? (
+                  <Section id="description" title={t("description")}>
+                    <RichText text={text.description} lang={contentLang} />
+                  </Section>
                 ) : null}
-              </Section>
+
+                {project.requirements.length > 0 || relations.requires.length > 0 ? (
+                  <Section id="requirements" title={t("requirements")}>
+                    <div className="space-y-4">
+                      {relations.requires.length > 0 ? (
+                        <div>
+                          <h3 className="mb-2 text-sm font-semibold text-muted">{t("requiresInHub")}</h3>
+                          <RelatedProjectList projects={relations.requires} label={t("requiresInHub")} />
+                        </div>
+                      ) : null}
+                      {project.requirements.length > 0 ? (
+                        <div>
+                          {relations.requires.length > 0 ? (
+                            <h3 className="mb-2 text-sm font-semibold text-muted">{t("requiresElsewhere")}</h3>
+                          ) : null}
+                          <RequirementList requirements={project.requirements} />
+                        </div>
+                      ) : null}
+                    </div>
+                  </Section>
+                ) : null}
+
+                {text?.installation ? (
+                  <Section id="installation" title={t("installation")}>
+                    <RichText text={text.installation} lang={contentLang} />
+                  </Section>
+                ) : null}
+
+                {relations.requiredBy.length > 0 ? (
+                  <Section id="required-by" title={t("requiredBy")}>
+                    <p className="mb-3 text-sm text-muted">{t("requiredByIntro", { count: relations.requiredByTotal })}</p>
+                    <RelatedProjectList projects={relations.requiredBy} label={t("requiredBy")} />
+                    {relations.requiredByTotal > relations.requiredBy.length ? (
+                      <p className="mt-3 text-sm text-subtle">
+                        {t("requiredByMore", { count: relations.requiredByTotal - relations.requiredBy.length })}
+                      </p>
+                    ) : null}
+                  </Section>
+                ) : null}
+              </div>
             ) : null}
 
-            {project.versions.length > 0 ? (
+            {(!activeSection || activeSection === "changelog") && project.versions.length > 0 ? (
               <Section id="changelog" title={t("changelog")}>
                 <ol className="space-y-6">
                   {project.versions.map((version) => (
@@ -265,10 +299,11 @@ export async function ProjectDetailView({
                 </ol>
               </Section>
             ) : null}
+            {activeSection === "feedback" ? feedback : null}
           </div>
 
-          {/* Mobil steht der Download direkt unter dem Titel, auf großen Bildschirmen rechts. */}
-          <aside className="order-first space-y-6 lg:sticky lg:top-24 lg:order-none lg:self-start">
+          <aside className={cn("space-y-6 lg:sticky lg:top-24 lg:order-none lg:self-start",
+            showDescription && "order-first")}>
             <section aria-labelledby="download" className="rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-card">
               <div className="mb-4 flex items-baseline justify-between gap-3">
                 <h2 id="download" className="text-lg font-semibold text-fg">
@@ -379,8 +414,6 @@ export async function ProjectDetailView({
             {preview ? null : <ReportForm projectId={project.id} projectPath={`/${locale}/mods/${project.slug}`} />}
           </aside>
         </div>
-
-        {feedback}
 
         {moreFromCreator.length > 0 ? (
           <section aria-labelledby="more" className="mt-20">

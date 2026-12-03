@@ -26,14 +26,14 @@ export async function ProjectFeedback({ project, locale, searchParams }: {
   const requestedPage = typeof params.comments === "string" && /^[1-9]\d{0,3}$/.test(params.comments) ? Number(params.comments) : 1;
   const feedback = await getProjectFeedback(project.id, user?.id, requestedPage, focus);
   const path = `/mods/${project.slug}`;
-  const pagination = (page: number) => ({ pathname: path, query: page === 1 ? {} : { comments: page }, hash: "comments" });
-  const login = { pathname: "/login", query: { next: `/${locale}${path}#feedback` } };
+  const pagination = (page: number) => ({ pathname: path, query: { tab: "feedback", ...(page > 1 ? { comments: page } : {}) }, hash: "comments" });
+  const login = { pathname: "/login", query: { next: `/${locale}${path}?tab=feedback#feedback` } };
 
   return (
     <NextIntlClientProvider messages={await getClientMessages(admin ? ["Feedback", "Admin"] : ["Feedback"])}>
-      <section id="feedback" aria-labelledby="feedback-title" className="mt-12 scroll-mt-24 space-y-6">
+      <section id="feedback" aria-labelledby="feedback-title" className="scroll-mt-24 space-y-5">
         <h2 id="feedback-title" className="text-2xl font-semibold text-fg">{t("title")}</h2>
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="space-y-5">
           <section aria-labelledby="ratings-title" className="space-y-4 rounded-lg border border-border bg-surface p-5">
             <h3 id="ratings-title" className="font-semibold text-fg">{t("ratings")}</h3>
             <div className="flex items-center gap-2 text-sm text-muted">

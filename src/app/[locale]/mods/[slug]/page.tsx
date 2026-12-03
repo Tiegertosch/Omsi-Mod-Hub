@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { CatalogBody, CatalogHeader } from "@/components/mods/catalog-page";
 import { CatalogSkeleton } from "@/components/mods/catalog-view";
 import { FavoriteButton, FavoriteButtonSkeleton } from "@/components/mods/favorite-button";
-import { ProjectDetailView } from "@/components/mods/project-detail";
+import { ProjectDetailView, type ProjectSection } from "@/components/mods/project-detail";
 import { ProjectFeedback } from "@/components/mods/project-feedback";
 import { Container } from "@/components/ui/container";
 import { Skeleton } from "@/components/ui/state";
@@ -103,16 +103,22 @@ async function SlugContent({ params, searchParams }: Pick<Props, "params" | "sea
   const project = await getPublishedProject(slug);
   if (!project) notFound();
 
-  const [moreFromCreator, relations] = await Promise.all([
+  const [moreFromCreator, relations, query] = await Promise.all([
     getCreatorProjects(project.creator.id, locale, { excludeId: project.id, take: 3 }),
     getProjectRelations(project.id, locale),
+    searchParams,
   ]);
+  let section: ProjectSection = "description";
+  if (query.tab === "changelog") section = "changelog";
+  else if (query.tab === "feedback" || typeof query.comment === "string" || typeof query.comments === "string") section = "feedback";
+
   return (
     <ProjectDetailView
       project={project}
       locale={locale}
       moreFromCreator={moreFromCreator}
       relations={relations}
+      section={section}
       feedback={<Suspense fallback={<Skeleton className="mt-12 h-32 w-full rounded-lg" />}>
         <ProjectFeedback project={{ id: project.id, slug: project.slug, creatorId: project.creator.id }} locale={locale} searchParams={searchParams} />
       </Suspense>}

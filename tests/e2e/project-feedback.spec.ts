@@ -3,14 +3,41 @@ import { expect, test } from "@playwright/test";
 import { createAdmin, fillModerationContext, randomIp, registerAndVerify, uniqueUser, waitForMail } from "./helpers";
 
 const projectPath = "/de/mods/grenzland-ueberland";
+const feedbackPath = `${projectPath}?tab=feedback`;
 
 test.beforeEach(async ({ context }) => context.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() }));
+
+test("Projektbereiche öffnen standardmäßig die Beschreibung und wechseln auf Mobilgeräten", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(projectPath);
+  const sections = page.getByRole("navigation", { name: "Projektbereiche" });
+  const description = sections.getByRole("link", { name: "Beschreibung" });
+  const changelog = sections.getByRole("link", { name: "Changelog" });
+  const feedback = sections.getByRole("link", { name: "Bewertungen & Kommentare" });
+  await expect(description).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "Beschreibung" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Changelog" })).toHaveCount(0);
+
+  await changelog.click();
+  await expect(page).toHaveURL(/\?tab=changelog#project-sections$/);
+  await expect(changelog).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "Changelog" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Beschreibung" })).toHaveCount(0);
+  await feedback.click();
+  await expect(feedback).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("region", { name: "Bewertungen", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Changelog" })).toHaveCount(0);
+  await page.reload();
+  await expect(feedback).toHaveAttribute("aria-current", "page");
+  await page.goBack();
+  await expect(changelog).toHaveAttribute("aria-current", "page");
+});
 
 test("Eine Sternebewertung pro Konto, öffentlich nur als Durchschnitt", async ({ page, browser }) => {
   const guest = await browser.newContext({ locale: "de-DE" });
   const guestPage = await guest.newPage();
   await registerAndVerify(page, uniqueUser());
-  await page.goto(projectPath);
+  await page.goto(feedbackPath);
   const ratings = page.getByRole("region", { name: "Bewertungen", exact: true });
   // Das Label bleibt die große, visuell anklickbare Fläche des Radios.
   await ratings.locator("label").filter({ has: page.getByRole("radio", { name: "2 Sterne" }) }).click();
@@ -21,7 +48,7 @@ test("Eine Sternebewertung pro Konto, öffentlich nur als Durchschnitt", async (
   await ratings.locator("label").filter({ has: page.getByRole("radio", { name: "5 Sterne" }) }).click();
   await ratings.getByRole("button", { name: "Bewertung speichern" }).click();
   await expect(ratings.getByText("5,0 von 5 (1 Bewertung)")).toBeVisible();
-  await guestPage.goto(projectPath);
+  await guestPage.goto(feedbackPath);
   await expect(guestPage.getByText("5,0 von 5 (1 Bewertung)")).toBeVisible();
   await expect(guestPage.getByRole("link", { name: "Anmelden, um zu bewerten" })).toBeVisible();
   await ratings.getByRole("button", { name: "Bewertung entfernen" }).click();
@@ -36,7 +63,7 @@ test("Kommentar bearbeiten, als Gast melden, ausblenden, per Widerspruch wiederh
   const reason = `Testmeldung zu ${author.username}`;
   const since = Date.now() - 1_000;
   await registerAndVerify(page, author);
-  await page.goto(projectPath);
+  await page.goto(feedbackPath);
   await page.getByLabel("Kommentar schreiben").fill(original);
   await page.getByRole("button", { name: "Kommentar veröffentlichen" }).click();
   const ownComment = page.locator("li").filter({ hasText: original });
@@ -47,9 +74,10 @@ test("Kommentar bearbeiten, als Gast melden, ausblenden, per Widerspruch wiederh
 
   const guest = await browser.newContext({ locale: "de-DE", extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
   const guestPage = await guest.newPage();
-  await guestPage.goto(projectPath);
+  await guestPage.goto(feedbackPath);
   const guestComment = guestPage.locator("li").filter({ hasText: revised });
   await guestComment.getByRole("link", { name: "Kommentar melden" }).click();
+  await expect(guestPage.getByRole("link", { name: "Bewertungen & Kommentare" })).toHaveAttribute("aria-current", "page");
   await guestComment.getByLabel("Grund", { exact: true }).selectOption("SPAM");
   await guestComment.getByLabel("Beschreibung (optional)").fill(reason);
   await guestComment.getByRole("button", { name: "Meldung absenden" }).click();
@@ -74,7 +102,9 @@ test("Kommentar bearbeiten, als Gast melden, ausblenden, per Widerspruch wiederh
   await page.getByLabel("Deine Begründung").fill("E2E: Bitte erneut prüfen.");
   await page.getByRole("button", { name: "Widerspruch einreichen" }).click();
   await expect(page.getByText(/wird geprüft|ist eingegangen/)).toBeVisible();
-  await admin.page.goto("/de/admin/appeals");
+  await page.reload();
+  await expect(page.getByText(/wird geprüft/)).toBeVisible();
+  await admin.page.goto("/de/admin/appeals?status=OPEN");
   const request = admin.page.locator("li").filter({ hasText: revised });
   await request.getByLabel("Begründung (geht per E-Mail an die betroffene Person)").fill("E2E: Kommentar wieder einblenden.");
   await request.getByRole("button", { name: "Stattgeben" }).click();
@@ -82,7 +112,7 @@ test("Kommentar bearbeiten, als Gast melden, ausblenden, per Widerspruch wiederh
   await guestPage.reload();
   await expect(guestPage.getByText(revised, { exact: true })).toBeVisible();
 
-  await page.goto(projectPath);
+  await page.goto(feedbackPath);
   await ownComment.locator("summary").filter({ hasText: /^Kommentar löschen$/ }).click();
   await ownComment.getByRole("button", { name: "Kommentar löschen" }).click();
   await expect(ownComment).toHaveCount(0);
