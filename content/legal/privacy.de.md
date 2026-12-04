@@ -1,6 +1,6 @@
 # **Datenschutzerklärung**
 
-Es freut uns sehr, dass Sie sich für unsere Organisation interessieren. Der Schutz Ihrer personenbezogenen Daten ist unserer Geschäftsleitung besonders wichtig. Sie können unsere Webseiten nutzen, ohne uns dabei personenbezogene Daten preiszugeben. Sofern Sie Funktionen von OMSI Mod Hub nutzen, verarbeiten wir die dafür erforderlichen personenbezogenen Daten. Eine Einwilligung holen wir ein, wenn sie für die jeweilige Verarbeitung erforderlich ist. Die Website verwendet nach aktuellem Stand ausschließlich technisch notwendige Cookies; ein Cookie-Banner für Analyse- oder Werbezwecke wird daher nicht eingesetzt.
+Es freut uns sehr, dass Sie sich für unsere Organisation interessieren. Der Schutz Ihrer personenbezogenen Daten ist unserer Geschäftsleitung besonders wichtig. Sie können unsere Webseiten nutzen, ohne uns dabei personenbezogene Daten preiszugeben. Sofern Sie Funktionen von OMSI Mod Hub nutzen, verarbeiten wir die dafür erforderlichen personenbezogenen Daten. Eine Einwilligung holen wir ein, wenn sie für die jeweilige Verarbeitung erforderlich ist. Wenn Google AdSense aktiviert ist, können Sie im Einwilligungsdialog über die Verwendung Ihrer Daten für Werbung entscheiden (siehe Abschnitt 28).
 
 Wir halten uns beim Umgang mit Ihren personenbezogenen Daten (wie Name, Adresse, E-Mail oder Telefonnummer) stets an die geltenden Datenschutzgesetze. Mit dieser Datenschutzerklärung informieren wir Sie darüber, welche Daten wir verarbeiten. Außerdem erfahren Sie in dieser Datenschutzerklärung, welche Betroffenenrechte Sie haben.
 
@@ -371,7 +371,7 @@ Die Benachrichtigungen über das Ein- und Ausschalten der Zwei-Faktor-Anmeldung 
 
 ## **20. Technisch notwendige Cookies**
 
-OMSI Mod Hub verwendet nach aktuellem Stand ausschließlich technisch notwendige Cookies beziehungsweise browserseitige Speicherwerte für Anmeldung, Registrierung und Spracheinstellungen. Es werden keine Cookies zu Analyse- oder Werbezwecken eingesetzt.
+OMSI Mod Hub verwendet technisch notwendige Cookies beziehungsweise browserseitige Speicherwerte für Anmeldung, Registrierung und Spracheinstellungen. Die folgende Tabelle betrifft diese Funktionen. Informationen zu Speichern und Zugriffen im Rahmen von Google AdSense und der Werbeeinwilligung stehen in Abschnitt 28.
 
 | Cookie | Zweck | Dauer |
 | --- | --- | --- |
@@ -418,9 +418,9 @@ Zusätzlich protokollieren wir das Aktivieren und Deaktivieren der Zwei-Faktor-A
 
 Bei Klicks auf externe Downloadlinks wird ausschließlich die Anzahl der Klicks gezählt. Diese Zählung erfolgt ohne Speicherung der IP-Adresse und ohne Zuordnung zu einzelnen Personen. Nach dem Klick werden Nutzer zur Website des jeweiligen externen Anbieters weitergeleitet. Für die dortige Verarbeitung personenbezogener Daten ist die Datenschutzerklärung des jeweiligen Anbieters maßgeblich.
 
-## **25. Keine Drittanbieter-Inhalte im Browser**
+## **25. Schriften und eingebettete Inhalte**
 
-Schriften werden von unserem eigenen Server ausgeliefert. Nach aktuellem Stand verwenden wir keine Analyse-Werkzeuge und binden keine fremden Inhalte wie externe Videos oder vergleichbare Drittanbieter-Inhalte direkt in die Website ein.
+Die Schriften der Website werden von unserem eigenen Server ausgeliefert. Wir setzen keine separaten Werkzeuge zur Webanalyse ein und betten keine externen Videos ein. Abschnitt 28 beschreibt die Einbindung von Google AdSense und die Messung der Werbeleistung.
 
 ## **26. Cap-CAPTCHA zum Schutz vor automatisierten Anfragen**
 
@@ -448,3 +448,15 @@ Der Widerspruch kann innerhalb von sechs Monaten ab der ursprünglichen Entschei
 Im Moderationsprotokoll wird die Einlegung ohne Konto-ID und die Entscheidung mit der Konto-ID des Admins dokumentiert. Zur Missbrauchsabwehr gelten höchstens zehn Einreichungsversuche pro Stunde je mittels SHA-256 gehashter IP-Adresse (siehe Abschnitt 22).
 
 Ohne Widerspruch werden Moderationsentscheidungen nach Ablauf der Frist beim nächsten Aufräumlauf gelöscht. Abgeschlossene Widersprüche werden nach sechs Monaten gelöscht; offene bleiben bis zur Entscheidung gespeichert. Die Aufbewahrung zugehöriger Meldungen richtet sich nach Abschnitt 10. Die Verarbeitung erfolgt zur nachvollziehbaren Überprüfung von Moderationsentscheidungen und zur Missbrauchsabwehr auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO und, soweit eine gesetzliche Pflicht besteht, Art. 6 Abs. 1 lit. c DSGVO. Die Fristen für Protokolle und Backups stehen in Abschnitt 10.
+
+## **28. Google AdSense und Werbeeinwilligung**
+
+Soweit Google AdSense aktiviert ist, nutzen wir auf öffentlichen Seiten Google AdSense zur Finanzierung von OMSI Mod Hub. Anbieter ist Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland.
+
+Wir kontaktieren Google für AdSense erst, wenn Sie **Google-Werbeauswahl öffnen** wählen. Dabei erhält Google technische Verbindungsdaten wie die IP-Adresse und Browserinformationen und kann vorhandene Google-Cookies lesen. Grundlage dafür sind Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO und, soweit auf Informationen im Endgerät zugegriffen wird, § 25 Abs. 1 TDDDG. Wir merken uns Ihre Entscheidung im lokalen Browserspeicher unter `omh-adsense-consent`, bis Sie sie ändern oder den Browserspeicher löschen. Auch Googles Einwilligungsdialog kann Ihre dort getroffene Auswahl speichern und wieder auslesen. Soweit das Speichern oder Auslesen für das Merken der Auswahl unbedingt erforderlich ist, gilt § 25 Abs. 2 Nr. 2 TDDDG. Soweit wir die Einwilligung nachweisen müssen, beruht die Verarbeitung auf Art. 6 Abs. 1 lit. c in Verbindung mit Art. 7 Abs. 1 DSGVO.
+
+Anzeigenanfragen geben wir erst nach Zustimmung frei. Je nach Auswahl können Google und die im Dialog aufgeführten Werbepartner Anzeigen ausspielen, personalisieren und deren Leistung messen. Sie können dazu Cookies oder ähnliche Technologien verwenden und Daten wie IP-Adresse, Browser- und Geräteinformationen, aufgerufene Seiten, Anzeigeninteraktionen und Werbekennungen verarbeiten. Bei personalisierten Anzeigen können auch frühere Besuche auf dieser oder anderen Websites berücksichtigt werden. Rechtsgrundlagen für das Speichern von oder den Zugriff auf Informationen zu Werbezwecken sind § 25 Abs. 1 TDDDG und für die damit verbundene Verarbeitung personenbezogener Daten Art. 6 Abs. 1 lit. a DSGVO. Die Speicherdauer hängt vom eingesetzten Cookie oder der jeweiligen Technologie ab. Angaben dazu und zu den konkreten Empfängern finden Sie im Einwilligungsdialog und in [Googles Informationen zu Cookies](https://policies.google.com/technologies/cookies?hl=de).
+
+Sie können Google im Mod Hub ablehnen und Ihre Auswahl über **Werbe-Datenschutzeinstellungen** in der Fußzeile öffentlicher Seiten und der Datenschutzerklärung ändern oder widerrufen. Dort können Sie auch den Google-Dialog für die Werbeeinwilligung erneut öffnen, wenn Sie Google zugelassen haben. Der Widerruf gilt für die Zukunft. Die Website bleibt auch ohne Werbeeinwilligung nutzbar. Einstellungen für personalisierte Google-Anzeigen können Sie zusätzlich in [Mein Anzeigen-Center](https://myadcenter.google.com/) ändern.
+
+Bei der Verarbeitung durch Google können Daten auch an Google LLC in den USA übermittelt werden. Google erläutert die eingesetzten Garantien, darunter je nach Übermittlung das EU–US Data Privacy Framework oder Standardvertragsklauseln, in seinen [Informationen zu Datenübermittlungen](https://policies.google.com/privacy/frameworks?hl=de). Weitere Angaben finden Sie in [Googles Datenschutzerklärung](https://policies.google.com/privacy?hl=de) und in [Googles Informationen zu Partner-Websites](https://policies.google.com/technologies/partner-sites?hl=de).

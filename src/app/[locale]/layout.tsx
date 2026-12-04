@@ -11,6 +11,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { TermsGate } from "@/components/legal/terms-gate";
 import { getClientMessages } from "@/i18n/client-messages";
 import { routing } from "@/i18n/routing";
+import { ADSENSE_PUBLISHER_ID } from "@/lib/adsense";
 import { siteConfig } from "@/lib/site";
 
 import "../globals.css";
@@ -40,6 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: t("defaultTitle"), template: t("titleTemplate") },
     description: t("description"),
     applicationName: siteConfig.name,
+    other: { "google-adsense-account": ADSENSE_PUBLISHER_ID },
     openGraph: {
       siteName: siteConfig.name,
       type: "website",

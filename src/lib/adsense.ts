@@ -1,0 +1,1 @@
+export const ADSENSE_PUBLISHER_ID = "ca-pub-1645916752530419";

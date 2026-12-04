@@ -2,7 +2,7 @@
 
 **This English version is provided for your convenience. Only the German version is legally binding.**
 
-We are pleased that you are interested in OMSI Mod Hub. Protecting personal data is important to us. You can generally visit our website without actively providing personal data. However, when you use specific features of OMSI Mod Hub, we may need to process personal data required to provide those features. We obtain consent where consent is required for the relevant processing. The website currently uses only technically necessary cookies; no cookie banner for analytics or advertising purposes is used.
+We are pleased that you are interested in OMSI Mod Hub. Protecting personal data is important to us. You can generally visit our website without actively providing personal data. However, when you use specific features of OMSI Mod Hub, we may need to process personal data required to provide those features. We obtain consent where consent is required for the relevant processing. If Google AdSense is enabled, you can decide in the consent dialog how your data may be used for advertising (see Section 28).
 
 We handle personal data in accordance with applicable data protection laws. This Privacy Policy explains what data we process, why we process it, how long we retain it, and what rights you have.
 
@@ -278,7 +278,7 @@ Both two-factor authentication change notifications contain a link to account se
 
 ## **20. Technically necessary cookies**
 
-OMSI Mod Hub currently uses only technically necessary cookies or browser-side storage values for login, registration and language settings. No cookies are used for analytics or advertising.
+OMSI Mod Hub uses technically necessary cookies or browser-side storage for login, registration and language settings. The following table covers these functions. See Section 28 for storage and access associated with Google AdSense and advertising consent.
 
 | Cookie | Purpose | Duration |
 | --- | --- | --- |
@@ -325,9 +325,9 @@ We also log enabling and disabling two-factor authentication and generating new 
 
 When an external download link is clicked, we count the click only. The click count is recorded without storing the IP address and without linking the click to an identifiable person. After clicking, users are redirected to the relevant external provider’s website. The provider’s own privacy policy applies to its processing of personal data on that website.
 
-## **25. No third-party content in the browser**
+## **25. Fonts and embedded content**
 
-Fonts are served from our own server. As currently implemented, we do not use analytics tools or directly embed external content, such as third-party videos or comparable third-party content, into the website.
+The website's fonts are served from our own server. We do not use separate web analytics tools or embed external videos. Section 28 explains how Google AdSense is integrated and how ad performance is measured.
 
 ## **26. Cap CAPTCHA for protection against automated requests**
 
@@ -355,3 +355,15 @@ You can appeal **once, without signing in**, within six months of the original d
 The moderation log records the submission without an account ID and the appeal decision with the deciding administrator’s account ID. To prevent abuse, submissions are limited to ten attempts per hour per IP address hashed with SHA-256 (see Section 22).
 
 If no appeal is submitted, the moderation decision is deleted during the next cleanup after the deadline. Resolved appeals are deleted after six months. Pending appeals are kept until a decision is made. Related reports are retained as described in Section 10. The legal basis is Article 6(1)(f) GDPR for our legitimate interests in traceable review and preventing misuse, and Article 6(1)(c) GDPR where processing is required by law. See Section 10 for log and backup retention.
+
+## **28. Google AdSense and advertising consent**
+
+When Google AdSense is enabled, we use it on public pages to help fund OMSI Mod Hub. The provider is Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland.
+
+We contact Google for AdSense after you select **Open Google's advertising choices**. Google receives technical connection data such as your IP address and browser information and may read existing Google cookies. The legal bases are your consent under Article 6(1)(a) GDPR and, where information is accessed on your device, Section 25(1) of the German TDDDG. We remember your decision in local browser storage under `omh-adsense-consent` until you change it or clear your browser storage. Google's consent dialog may also store and read the choice you make there. Where storage or access is strictly necessary to remember your choice, Section 25(2)(2) TDDDG applies. Where we are required to demonstrate consent, the legal basis is Article 6(1)(c) in conjunction with Article 7(1) GDPR.
+
+We enable ad requests once you consent. Depending on your choices, Google and the advertising partners listed in the dialog may serve and personalise ads and measure their performance. They may use cookies or similar technologies and process information such as IP addresses, browser and device information, pages visited, ad interactions and advertising identifiers. Personalised ads may also reflect past visits to this site or other sites. The legal basis for storing or accessing information for advertising is Section 25(1) TDDDG. The legal basis for the associated processing of personal data is Article 6(1)(a) GDPR. Retention depends on the cookie or technology used. See the consent dialog and [Google's information about cookies](https://policies.google.com/technologies/cookies?hl=en) for details and information about recipients.
+
+You can decline Google in Mod Hub and change or withdraw your choice using **Advertising privacy settings** in the footer of public pages and the privacy policy. If you have enabled Google, you can also reopen Google's advertising consent dialog there. Withdrawal takes effect going forward. You can continue to use the site without consenting to advertising. You can also manage personalised Google ads in [My Ad Center](https://myadcenter.google.com/).
+
+Google may transfer data to Google LLC in the United States. Google describes its safeguards, which may include the EU–US Data Privacy Framework or standard contractual clauses depending on the transfer, in its [information about data transfers](https://policies.google.com/privacy/frameworks?hl=en). See [Google's Privacy Policy](https://policies.google.com/privacy?hl=en) and [Google's information about partner sites](https://policies.google.com/technologies/partner-sites?hl=en) for more details.

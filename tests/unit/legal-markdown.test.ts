@@ -57,12 +57,13 @@ describe("parseLegalMarkdown", () => {
     const source = readFileSync(path.join(process.cwd(), "content", "legal", "privacy.de.md"), "utf8");
     const blocks = parseLegalMarkdown(source);
     const sections = blocks.filter((b) => b.type === "heading" && b.level === 2).map((b) => b.type === "heading" && b.text);
-    expect(sections).toHaveLength(27);
+    expect(sections).toHaveLength(28);
     expect(sections[0]).toBe("1. Definitionen");
     expect(sections[15]).toBe("16. Datenschutzbestimmungen zu Einsatz und Verwendung von Hetzner");
-    expect(sections[24]).toBe("25. Keine Drittanbieter-Inhalte im Browser");
+    expect(sections[24]).toBe("25. Schriften und eingebettete Inhalte");
     expect(sections[25]).toBe("26. Cap-CAPTCHA zum Schutz vor automatisierten Anfragen");
     expect(sections[26]).toBe("27. Widerspruch gegen Moderationsentscheidungen");
+    expect(sections[27]).toBe("28. Google AdSense und Werbeeinwilligung");
     // Kein Markdown bleibt als Text stehen.
     const text = JSON.stringify(blocks);
     expect(text).not.toContain("**");
@@ -122,7 +123,7 @@ describe("parseLegalMarkdown", () => {
     const de = parse("de");
     const en = parse("en");
     expect(numbers(en)).toEqual(numbers(de));
-    expect(numbers(en)).toHaveLength(27);
+    expect(numbers(en)).toHaveLength(28);
 
     // Fett gesetzte Unterpunkte („**a) Personal data**“) werden zu Zwischenüberschriften.
     expect(en).toContainEqual({ type: "heading", level: 3, text: "a) Personal data" });

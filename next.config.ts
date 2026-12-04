@@ -1,14 +1,16 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+const adsenseEnabled = process.env.ADSENSE_ENABLED === "true";
+const adOrigins = "https://*.googlesyndication.com https://*.doubleclick.net https://*.googletagservices.com";
+const messagingOrigin = "https://fundingchoicesmessages.google.com";
+
 /**
  * Content-Security-Policy ohne Nonces (Next.js-Leitfaden „Without Nonces“):
  * Nonces erzwingen dynamisches Rendern jeder Seite und vertragen sich nicht
  * mit Partial Prerendering. Inline-Skripte bleiben daher erlaubt (Next.js
- * braucht sie für die Hydration); alles andere ist auf die eigene Herkunft
- * beschränkt – keine fremden Skripte, Verbindungen, Frames, Plugins oder
- * Formularziele. Schriften liefert next/font selbst aus, Bilder kommen aus
- * /_next/image, /media und /samples. 'unsafe-eval' nur für `next dev`.
+ * braucht sie für die Hydration). Bei aktivem AdSense sind auch die Hosts
+ * für Googles Werbe- und Einwilligungsdienste erlaubt. 'unsafe-eval' nur für `next dev`.
  *
  * Cap (selbst gehostetes CAPTCHA, public/cap): Der Proof-of-Work läuft in Web
  * Workern aus einer blob:-URL und kompiliert WebAssembly. Dafür
@@ -17,13 +19,13 @@ import type { NextConfig } from "next";
  */
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}${adsenseEnabled ? ` ${adOrigins} ${messagingOrigin} https://www.gstatic.com https://*.adtrafficquality.google` : ""}`,
   "worker-src 'self' blob:",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "frame-src 'none'",
+  `style-src 'self' 'unsafe-inline'${adsenseEnabled ? " https://fonts.googleapis.com" : ""}`,
+  `img-src 'self' data: blob:${adsenseEnabled ? ` ${adOrigins} ${messagingOrigin} https://www.google.com https://www.gstatic.com https://*.adtrafficquality.google` : ""}`,
+  `font-src 'self'${adsenseEnabled ? " https://fonts.gstatic.com" : ""}`,
+  `connect-src 'self'${adsenseEnabled ? ` ${adOrigins} ${messagingOrigin} https://www.google.com https://*.adtrafficquality.google` : ""}`,
+  `frame-src ${adsenseEnabled ? `${adOrigins} ${messagingOrigin} https://www.google.com https://*.adtrafficquality.google` : "'none'"}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

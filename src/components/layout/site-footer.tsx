@@ -1,5 +1,7 @@
 import { useTranslations } from "next-intl";
+import { Suspense } from "react";
 
+import { AdsensePrivacySettings } from "@/components/legal/adsense-privacy-settings";
 import { Container } from "@/components/ui/container";
 import { Link } from "@/i18n/navigation";
 import { siteConfig } from "@/lib/site";
@@ -14,6 +16,7 @@ export function SiteFooter() {
 
   const columns = [
     {
+      key: "explore",
       title: t("explore"),
       links: [
         { href: "/mods", label: nav("mods") },
@@ -22,6 +25,7 @@ export function SiteFooter() {
       ],
     },
     {
+      key: "legal",
       title: t("legal"),
       links: [
         { href: "/legal/imprint", label: t("imprint") },
@@ -40,7 +44,7 @@ export function SiteFooter() {
           <p className="mt-4 text-sm text-muted">{t("tagline")}</p>
         </div>
         {columns.map((column) => (
-          <div key={column.title}>
+          <div key={column.key}>
             <h2 className="text-sm font-semibold text-fg">{column.title}</h2>
             <ul className="mt-3 space-y-2">
               {column.links.map((link) => (
@@ -50,6 +54,19 @@ export function SiteFooter() {
                   </Link>
                 </li>
               ))}
+              {column.key === "legal" && process.env.ADSENSE_ENABLED === "true" && (
+                <Suspense fallback={null}>
+                  <AdsensePrivacySettings labels={{
+                    settings: t("advertisingPrivacy"),
+                    title: t("advertisingTitle"),
+                    description: t("advertisingDescription"),
+                    allow: t("advertisingAllow"),
+                    decline: t("advertisingDecline"),
+                    change: t("advertisingChange"),
+                    privacy: t("privacy"),
+                  }} />
+                </Suspense>
+              )}
             </ul>
           </div>
         ))}
